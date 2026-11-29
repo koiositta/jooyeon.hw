@@ -5,10 +5,21 @@
     <!-- 모바일 필수: 이 태그가 없으면 폰에서 PC용 화면처럼 축소되어 터치가 스크롤/확대로 해석됨 -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <title>과제 모음</title>
+    <meta name="theme-color" content="#ffffff" />
+    <title>homework</title>
+    <link rel="icon" href="data:," />
     <style>
+      :root {
+        --ink: #111;
+        --blue: #1f1fff;
+        --line: #111;
+        --menu-w: 260px;
+        --top-h: 56px;
+        --helv: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+
       /* 허브 페이지는 절대 스크롤/선택되지 않게 고정 (아이폰에서 터치가 페이지 스크롤로 새는 것 방지) */
       html,
       body {
@@ -19,33 +30,91 @@
         -webkit-user-select: none;
         user-select: none;
         -webkit-touch-callout: none;
-        font-family: sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        font-family: var(--helv);
+        color: var(--ink);
+        background: #fff;
       }
-      /* 왼쪽 메뉴 */
-      #menu {
+      a {
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      /* ---------- 맨 위 띠 ---------- */
+      header {
         position: fixed;
         top: 0;
         left: 0;
-        width: 100px;
-        height: 100%;
-        padding: 20px;
-        box-sizing: border-box;
+        right: 0;
+        height: var(--top-h);
+        padding: env(safe-area-inset-top) 28px 0;
+        box-sizing: content-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         background: #fff;
+        border-bottom: 1px solid var(--line);
+        z-index: 2;
       }
-      #menu a {
-        display: block;
-        margin-bottom: 10px;
-        cursor: pointer;
-        color: blue;
+      .logo {
+        font-size: 21px;
+        letter-spacing: -0.01em;
       }
-      /* iframe 영역: 메뉴(100px)를 뺀 나머지 화면 전체 */
+      .caps {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      /* ---------- 왼쪽 목록 ---------- */
+      #menu {
+        position: fixed;
+        top: calc(var(--top-h) + env(safe-area-inset-top) + 1px);
+        left: 0;
+        bottom: 0;
+        width: var(--menu-w);
+        box-sizing: border-box;
+        padding: 22px 28px;
+        z-index: 1;
+      }
+      .intro {
+        margin: 0 0 26px;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--blue);
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        font-size: 16px;
+        line-height: 1.75;
+      }
+      .dots {
+        letter-spacing: 0.32em;
+        line-height: 1.1;
+        margin: 4px 0 6px;
+        font-size: 12px;
+      }
+      nav a:hover,
+      nav a.active {
+        color: var(--blue);
+      }
+      nav a.bold {
+        font-weight: 700;
+      }
+
+      /* ---------- 과제 화면 ---------- */
       #stage {
         position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: 100px;
+        top: calc(var(--top-h) + env(safe-area-inset-top) + 23px);
+        right: 28px;
+        bottom: 24px;
+        left: var(--menu-w);
         overflow: hidden;
+        border: 1px solid var(--line);
+        background: #fff;
       }
       #viewer {
         display: block;
@@ -53,27 +122,119 @@
         height: 100%;
         border: 0;
       }
+
+      /* ---------- 모바일: 목록을 위로 ---------- */
+      @media (max-width: 760px) {
+        :root {
+          --top-h: 48px;
+        }
+        header {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .logo {
+          font-size: 18px;
+        }
+        .caps {
+          font-size: 12px;
+        }
+        #menu {
+          right: 0;
+          bottom: auto;
+          width: auto;
+          padding: 10px 0 0;
+        }
+        .intro {
+          margin: 0 16px 6px;
+          font-size: 12px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        nav {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 16px;
+          padding: 0 16px 10px;
+          overflow-x: auto;
+          white-space: nowrap;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        nav::-webkit-scrollbar {
+          display: none;
+        }
+        nav a {
+          flex: none;
+        }
+        .dots {
+          margin: 0;
+          letter-spacing: 0.2em;
+        }
+        #stage {
+          top: calc(var(--top-h) + env(safe-area-inset-top) + 74px);
+          left: 12px;
+          right: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom));
+        }
+      }
     </style>
   </head>
   <body>
+    <header>
+      <a class="logo" href="#">homework</a>
+      <span class="caps">Interactive Design</span>
+    </header>
+
     <div id="menu">
-      <a onclick="loadHomework('Homework1')">Homework1</a>
-      <a onclick="loadHomework('Homework2')">Homework2</a>
-      <a onclick="loadHomework('Homework3')">Homework3</a>
-      <a onclick="loadHomework('deeper n deeper')">중간과제 deeper n deeper</a>
-      <a onclick="loadHomework('cute collect')">기말과제 cute collect</a>
+      <p class="intro">jooyeon @koiositta</p>
+      <nav id="nav">
+        <a data-folder="Homework1">homework 1</a>
+        <a data-folder="Homework2">homework 2</a>
+        <a data-folder="Homework3">homework 3</a>
+        <span class="dots">··············</span>
+        <a class="bold" data-folder="deeper n deeper">deeper n deeper</a>
+        <a class="bold" data-folder="cute collect">Cute♡Collect</a>
+      </nav>
     </div>
 
     <div id="stage">
-      <!-- 처음 열었을 때 보여줄 과제 -->
-      <iframe id="viewer" src="Homework1/index.html"></iframe>
+      <!-- allow="camera": 카메라를 쓰는 과제(cute collect)가 이 안에서도 카메라를 켤 수 있게 -->
+      <iframe
+        id="viewer"
+        allow="camera; microphone; fullscreen; accelerometer; gyroscope"
+        title="과제 화면"
+      ></iframe>
     </div>
 
     <script>
+      const links = [...document.querySelectorAll("#nav a")];
+      const viewer = document.getElementById("viewer");
+
       // 메뉴 클릭 시 iframe에 해당 폴더의 index.html을 불러옴
       function loadHomework(folderName) {
-        document.getElementById("viewer").src = folderName + "/index.html";
+        const src = encodeURI(folderName) + "/index.html";
+        viewer.src = src;
+        links.forEach((a) =>
+          a.classList.toggle("active", a.dataset.folder === folderName),
+        );
+        // 주소에 기억해 두면 새로고침해도 그 과제가 그대로 열림
+        history.replaceState(null, "", "#" + encodeURIComponent(folderName));
+        // 모바일에서 고른 탭이 보이게
+        const cur = links.find((a) => a.dataset.folder === folderName);
+        if (cur) cur.scrollIntoView({ inline: "center", block: "nearest" });
       }
+
+      links.forEach((a) =>
+        a.addEventListener("click", () => loadHomework(a.dataset.folder)),
+      );
+
+      // 처음 열었을 때 보여줄 과제 (주소 뒤 #폴더이름 이 있으면 그것)
+      const fromHash = decodeURIComponent(location.hash.slice(1));
+      const first = links.some((a) => a.dataset.folder === fromHash)
+        ? fromHash
+        : "Homework1";
+      loadHomework(first);
     </script>
   </body>
 </html>

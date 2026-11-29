@@ -2,118 +2,100 @@
    Cute♡Collect  —  p5.js + ml5.js (handPose)
    모바일 전용 웹앱 · Firebase(Firestore)로 친구들과 공유
 
-   · 디자인 기준 크기: 1080 x 1920 (일러스트 아트보드와 똑같이)
+   · 디자인 기준 크기: 1449 x 2576 (일러스트 대지와 똑같이)
    · 모든 위치(L)는 이 크기 기준 좌표예요.
-   · 그래픽 넣는 법: ASSETS에 파일 경로를 적으면 그 이미지가 나오고,
-     null이면 임시 도형이 그려져요.
+   · 화면: main → collect(카메라) → review(점수 매기기)
+                 → my / friends / how to use
    ========================================================= */
 
-const W = 1080;
-const H = 1920;
+const W = 1449;
+const H = 2576;
+const PAGE_H = 3400; // my/friends 배경 높이 (긴 폰 대비)
 
 const C = {
-  bg: "#F9D3EC",
-  pink: "#E8308A",
-  mint: "#B8DDB4",
+  bg: "#FDD4F2",
+  pink: "#FF0090",
+  mint: "#77ECE4",
   ink: "#2B1A22",
   white: "#FFFFFF",
 };
 
-/* ---------- 1. 그래픽 파일 (나중에 여기만 바꾸면 돼요) ----------
-   예) logo: 'assets/logo.png'
-   각 이미지는 아래 L(레이아웃)의 같은 이름 칸 크기에 맞춰 그려져요.
-   전체 화면 그래픽(mainBg, cameraFrame, listBg)은 1080x1920으로 만들어 주세요.
-   ------------------------------------------------------------- */
+/* ---------- 1. 그래픽 파일 ---------- */
 const ASSETS = {
-  // 메인 (06)
-  mainBg: null, // 메인 배경 1080x1920
-  logo: null, // Cute♡Collect 로고
-  collectHeart: null, // 큰 하트 "collect!" → 카메라
-  myHeart: null, // 작은 하트 (왼쪽) → 내 컬렉션
-  shareHeart: null, // 작은 하트 (오른쪽) → 공유
-  bestHeart: null, // 작은 하트 (아래) → 점수 랭킹
-
-  // 카메라 (07)
-  cameraFrame: null, // 장식 프레임 1080x1920 (가운데 투명 PNG)
-  cameraLogo: null, // 위쪽 로고
-  crosshair: null, // 가운데 + 표시
-  indicator: null, // 손하트 인식 표시 하트
-  bar: null, // 아래 타원 바
-  galleryBtn: null, // 컬렉션 버튼 (없으면 최근 사진이 보여요)
-  flipBtn: null, // 카메라 전환
-
-  // 공통 버튼
-  backBtn: null,
-  saveBtn: null,
-  deleteBtn: null,
-  scoreKnob: null, // 점수 바 손잡이 (하트)
-  scoreBadge: null, // 컬렉션 썸네일 위 점수 배경
-
-  // 컬렉션
-  listBg: null, // 컬렉션 배경 1080x1920
-  listTitleMy: null,
-  listTitleBest: null,
-  emptyHeart: null, // 컬렉션이 비었을 때
-
-  // share (나랑 친구들 프로필)
-  peopleTitle: null,
-  personCard: null, // 프로필 카드 배경 (940x220)
-  avatarFrame: null, // 프로필 사진 테두리
-  editBtn: null, // 내 닉네임 바꾸기
+  mainBg: "assets/main_bg.jpg", // 메인 (작은 하트는 지우고 코드로 띄움)
+  collectFrame: "assets/collect_overlay.png", // 카메라 화면 장식 (배경 투명)
+  myBg: "assets/my_bg.jpg", // my 배경 (민트 칸은 코드로 그림)
+  friendsBg: "assets/friends_bg.jpg", // friends 배경 (랭킹 판 포함)
+  howtoCard: "assets/howto_card.png", // how to use 안내문
+  heartSmall: "assets/heart_small.png", // 떠다니는 작은 하트
+  heartMask: "assets/heart_mask.png", // 랭킹 하트 모양
+  rankOver1: "assets/rank_over_1.png", // 1st 글자 (사진 위에 올라감)
+  rankOver2: "assets/rank_over_2.png", // 2nd
+  rankOver3: "assets/rank_over_3.png", // 3rd
 };
 
-/* ---------- 2. 레이아웃 (1080x1920 기준) ---------- */
+/* ---------- 2. 레이아웃 (1449x2576 기준) ---------- */
 const L = {
   main: {
-    logo: { x: 60, y: 40, w: 960, h: 130 },
-    collect: { x: 60, y: 470, w: 960, h: 970 },
-    my: { x: 45, y: 1255, w: 310, h: 315 },
-    share: { x: 720, y: 1255, w: 310, h: 315 },
-    best: { x: 385, y: 1505, w: 310, h: 315 },
-  },
-  top: {
-    back: { x: 70, y: 80, w: 130, h: 130 },
-    logo: { x: 230, y: 95, w: 620, h: 100 },
+    collect: { x: 147, y: 654, w: 1155, h: 1167 },
+    my: { x: 63, y: 1691, w: 408, h: 412 },
+    howto: { x: 966, y: 1691, w: 409, h: 412 },
+    friends: { x: 515, y: 2026, w: 408, h: 411 },
   },
   camera: {
-    view: { x: 0, y: 0, w: W, h: H }, // 카메라 영상 = 사진 영역
-    cross: { x: 466, y: 993, w: 120, h: 120 },
-    indicator: { x: 735, y: 1395, w: 140, h: 126 },
+    view: { x: 70, y: 420, w: 1309, h: 1750, r: 70 }, // 카메라 영상 = 사진 영역
+    indicator: { x: 1180, y: 1985, w: 150, h: 135 }, // 손하트 유지 표시
+    cross: { x: 725, y: 1288, r: 96 }, // 가운데 + 표시
   },
   bar: {
-    box: { x: 130, y: 1570, w: 820, h: 200 },
-    left: { x: 170, y: 1600, w: 140, h: 140 },
-    center: { x: 460, y: 1590, w: 160, h: 160 },
-    right: { x: 770, y: 1600, w: 140, h: 140 },
-    slider: { x: 190, y: 1605, w: 560, h: 130 }, // 점수 바 (1~100)
+    left: { x: 242, y: 2360, r: 95 }, // 왼쪽 동그라미
+    right: { x: 1206, y: 2360, r: 95 }, // 오른쪽 동그라미
+    center: { x: 330, y: 2215, w: 790, h: 290 }, // collect! 글자
   },
-  score: { x: 290, y: 1300, w: 500, h: 240 }, // 큰 점수 숫자
-  list: {
-    top: 300, // 그리드 시작 y
-    x0: 70,
-    gap: 40,
-    cols: 2,
-    thumbH: 600,
+  slider: { x: 150, y: 1960, w: 1150, h: 170 }, // 점수 바 (1~100)
+  score: { x: 370, y: 1560, w: 710, h: 360 }, // 큰 점수 숫자
+  my: {
+    back: { x: 172, y: 177, r: 100 },
+    slot: { w: 465, h: 698, r: 92 },
+    top: 396,
+    rowGap: 785,
+    clipTop: 345,
+    rowX: [
+      [367, 914],
+      [111, 659],
+      [350, 897],
+    ], // 3줄마다 반복
+    border: [4, 6, 7, 4, 3], // 바깥부터 흰·연보라·하늘·민트선·흰 두께
   },
-  people: {
-    top: 300,
-    x0: 70,
-    cardH: 220,
-    gap: 30,
+  friends: {
+    back: { x: 178, y: 175, r: 100 },
+    card: { w: 370, h: 555, r: 85 },
+    top: 417,
+    gap: 629,
+    xs: [759, 963], // 지그재그
+    clipTop: 385,
+    clipLeft: 725,
+    border: [3, 4, 4, 3, 2],
+    rank: [
+      { x: 59, y: 828 },
+      { x: 58, y: 1492 },
+      { x: 59, y: 2140 },
+    ],
   },
+  howto: { x: 19, y: 498, fromX: 1300, fromY: 2100, dur: 650 }, // 안내문 멈추는 위치
 };
 
 /* ---------- 3. 설정 ---------- */
 const LINE = {
-  draw: 9, // 화면에 그리는 하트 선 (분홍)
-  glow: 5, // 그 선의 흰 테두리 (양쪽으로 더해지는 두께)
-  ui: 3, // 프레임, 바, 십자 등 UI 선
-  icon: 0.055, // 아이콘 선 (버튼 지름 대비)
+  draw: 12, // 화면에 그리는 하트 선 (분홍)
+  glow: 6, // 그 선의 흰 테두리
+  ui: 4,
 };
 const HOLD_MS = 900; // 손하트를 이만큼 유지하면 촬영
-const PHOTO_W = 576; // 저장 사진 크기 (9:16, Firestore 1MB 제한 안으로)
-const PHOTO_H = 1024;
+const PHOTO_W = 600; // 저장 사진 크기 (카메라 칸 비율 3:4, Firestore 1MB 제한 안으로)
+const PHOTO_H = 802;
 const DEFAULT_SCORE = 50;
+const FLOATERS = 9; // 떠다니는 하트 개수
 
 // 카메라가 안 켜질 때 보여줄 짧은 안내 [큰 글씨, 작은 글씨]
 const CAM_MSG = {
@@ -155,9 +137,7 @@ const ME = {
 localStorage.setItem("cc.uid", ME.uid);
 
 let thumbs = {}; // 사진 id → p5.Image
-let avatars = {}; // 프로필 사진
-let myLatest = null,
-  myLatestT = 0; // 카메라 화면 왼쪽 버튼에 보일 내 최근 사진
+let heartCache = {}; // 사진 id → 하트 모양으로 자른 사진
 
 let videoEl = null;
 let facing = "environment"; // 'environment' 후면, 'user' 전면
@@ -193,15 +173,21 @@ let fading = []; // 하트로 인식 안 된 선 (사라지는 중)
 let rating = DEFAULT_SCORE; // 1~100
 let sliding = false; // 점수 바 드래그 중
 
-let listMode = "my"; // 'my' | 'best' | 'user'
-let listUser = null; // 'user'일 때 그 친구
-let listItems = null; // null이면 불러오는 중
-let people = null; // share 화면 프로필 목록
+let myItems = null; // null이면 불러오는 중
+let friendItems = null;
+let rankItems = [];
 let scrollY = 0;
+let scrollVel = 0;
 let loadToken = 0;
 let uploading = false;
 let detailItem = null;
+let detailFrom = "my";
 let delArmed = false;
+
+let howto = { state: "closed", t0: 0 }; // closed | opening | open | closing
+let floaters = [];
+let heartMaskData = null;
+let tinted = {};
 
 let flash = 0;
 let fadeIn = 0; // 화면 바뀔 때 부드럽게
@@ -215,7 +201,8 @@ const pointer = {
   sx: 0,
   sy: 0,
   moved: false,
-  startScroll: 0,
+  lastY: 0,
+  lastT: 0,
 };
 
 /* =========================================================
@@ -241,11 +228,8 @@ function setup() {
   const cnv = createCanvas(windowWidth, windowHeight);
   fit();
   DB.init();
-  DB.photosByUser(ME.uid)
-    .then((arr) => {
-      if (arr[0]) loadThumb(arr[0]);
-    })
-    .catch(() => {});
+  makeTintedHearts();
+  makeFloaters();
 
   const el = cnv.elt;
   el.addEventListener("pointerdown", onDown);
@@ -256,6 +240,14 @@ function setup() {
     curStroke = null;
     sliding = false;
   });
+  el.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      scrollBy_(e.deltaY / s);
+    },
+    { passive: false },
+  );
 
   // 손 인식 모델은 미리 불러 둠
   if (typeof ml5 !== "undefined") {
@@ -276,20 +268,19 @@ function setup() {
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
   fit();
+  makeFloaters();
 }
 
 function fit() {
   s = Math.min(width / W, height / H);
   ox = (width - W * s) / 2;
-  oy = (height - H * s) / 2;
+  // my / friends 는 위에 붙이고 아래로 배경이 이어짐, 나머지는 가운데
+  oy = scene === "my" || scene === "friends" ? 0 : (height - H * s) / 2;
 }
 
 function draw() {
-  background(
-    scene === "camera" || scene === "review" || scene === "detail"
-      ? C.ink
-      : C.bg,
-  );
+  background(C.bg);
+  updateScroll();
 
   push();
   translate(ox, oy);
@@ -298,13 +289,20 @@ function draw() {
   if (scene === "main") drawMain();
   else if (scene === "camera") drawCamera();
   else if (scene === "review") drawReview();
-  else if (scene === "list") drawList();
+  else if (scene === "my") drawMy();
+  else if (scene === "friends") drawFriends();
   else if (scene === "detail") drawDetail();
-  else if (scene === "people") drawPeople();
+  pop();
 
+  drawFloaters();
+
+  push();
+  translate(ox, oy);
+  scale(s);
+  if (scene === "main" && howto.state !== "closed") drawHowto();
   if (uploading) {
     noStroke();
-    fill(249, 211, 236, 170);
+    fill(253, 212, 242, 170);
     rect(-ox / s, -oy / s, width / s, height / s);
     loadingDots(W / 2, H / 2);
   }
@@ -313,11 +311,7 @@ function draw() {
 
   if (fadeIn > 0) {
     noStroke();
-    const fc = color(
-      scene === "main" || scene === "list" || scene === "people" ? C.bg : C.ink,
-    );
-    fc.setAlpha(fadeIn);
-    fill(fc);
+    fill(253, 212, 242, fadeIn);
     rect(0, 0, width, height);
     fadeIn -= 32;
   }
@@ -341,98 +335,102 @@ function goto(next) {
   holdMs = 0;
   heartPt = null;
   delArmed = false;
+  scrollVel = 0;
+  howto.state = "closed";
+  fit();
   if (next === "camera") startCamera();
 }
 
 /* =========================================================
-   06 메인
+   main
    ========================================================= */
 function drawMain() {
-  const m = L.main;
-  const t = millis() / 1000;
   drawAsset("mainBg", { x: 0, y: 0, w: W, h: H }, () => {});
-  drawAsset("logo", m.logo, (r) => logoText(r, C.pink));
-
-  // 하트들이 살짝 숨 쉬듯 움직임
-  breathe(m.collect, 1 + 0.018 * sin(t * 2.2), 0, () =>
-    button("collectHeart", m.collect, (r) => {
-      softShadow(50, 0.3);
-      fillHeart(r, C.pink);
-      noShadow();
-      label(r, "collect!", C.mint, 250, "Oswald", 0.44);
-    }),
-  );
-  const small = [
-    ["myHeart", m.my, "my", 0],
-    ["shareHeart", m.share, "share", 1.3],
-    ["bestHeart", m.best, "best", 2.6],
-  ];
-  for (const [key, r, txt, ph] of small) {
-    breathe(r, 1, 10 * sin(t * 1.8 + ph), () =>
-      button(key, r, (rr) => {
-        softShadow(30, 0.28);
-        fillHeart(rr, C.pink);
-        noShadow();
-        label(rr, txt, C.white, 60, "Oswald", 0.44);
-      }),
-    );
-  }
-}
-
-function breathe(r, sc, dy, fn) {
-  push();
-  translate(r.x + r.w / 2, r.y + r.h / 2 + dy);
-  scale(sc);
-  translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
-  fn();
-  pop();
 }
 
 function mainButtons() {
   const m = L.main;
+  // 작은 하트 먼저 (큰 하트와 살짝 겹쳐서)
   return [
-    { r: m.collect, fn: () => goto("camera") },
-    { r: m.my, fn: () => openList("my") },
-    { r: m.share, fn: () => openPeople() },
-    { r: m.best, fn: () => openList("best") },
+    { heart: m.my, fn: () => openMy() },
+    { heart: m.howto, fn: () => openHowto() },
+    { heart: m.friends, fn: () => openFriends() },
+    { heart: m.collect, fn: () => goto("camera") },
   ];
 }
 
+/* ---------- how to use : 오른쪽 아래에서 올라오는 안내문 ---------- */
+function openHowto() {
+  howto.state = "opening";
+  howto.t0 = millis();
+}
+
+function closeHowto() {
+  if (howto.state === "closing") return;
+  howto.state = "closing";
+  howto.t0 = millis();
+}
+
+function drawHowto() {
+  const h = L.howto;
+  const t = constrain((millis() - howto.t0) / h.dur, 0, 1);
+  if (howto.state === "opening" && t >= 1) howto.state = "open";
+  if (howto.state === "closing" && t >= 1) {
+    howto.state = "closed";
+    return;
+  }
+  const p =
+    howto.state === "closing"
+      ? 1 - t * t * t
+      : howto.state === "open"
+        ? 1
+        : easeOutBack(t);
+  const card = img.howtoCard;
+  if (!card) return;
+  const x = lerp(h.x + h.fromX, h.x, p);
+  const y = lerp(h.y + h.fromY, h.y, p);
+  push();
+  translate(x + card.width / 2, y + card.height / 2);
+  rotate(radians(lerp(14, 0, p)));
+  image(card, -card.width / 2, -card.height / 2);
+  pop();
+}
+
 /* =========================================================
-   07 카메라
+   collect (카메라)
    ========================================================= */
 function drawCamera() {
   const v = L.camera.view;
 
-  if (camReady) {
-    drawVideo(v);
-  } else {
-    noStroke();
-    fill(C.ink);
-    rect(v.x, v.y, v.w, v.h);
-    fill(255, 160);
-    textAlign(CENTER, CENTER);
-    textFont("Oswald");
-    textSize(60);
-    if (camError) {
-      const msg = CAM_MSG[camError] || CAM_MSG.error;
-      textSize(64);
-      text(msg[0], v.x + v.w / 2, v.y + v.h / 2 - 50);
-      textSize(40);
-      fill(255, 130);
-      text(msg[1], v.x + v.w / 2, v.y + v.h / 2 + 40);
+  clipRound(v, () => {
+    if (camReady) {
+      drawVideo(v);
     } else {
-      text("· · ·", v.x + v.w / 2, v.y + v.h / 2);
+      noStroke();
+      fill(255, 236, 248);
+      rect(v.x, v.y, v.w, v.h);
+      fill(C.pink);
+      textAlign(CENTER, CENTER);
+      textFont("Oswald");
+      if (camError) {
+        const msg = CAM_MSG[camError] || CAM_MSG.error;
+        textSize(64);
+        text(msg[0], v.x + v.w / 2, v.y + v.h / 2 + 150);
+        textSize(40);
+        text(msg[1], v.x + v.w / 2, v.y + v.h / 2 + 240);
+      } else {
+        textSize(60);
+        text("· · ·", v.x + v.w / 2, v.y + v.h / 2 + 170);
+      }
     }
-  }
+  });
 
   if (!camReady) markCamReady(); // 이벤트를 놓쳐도 여기서 확인
   updateHeartGesture();
 
-  drawAsset("cameraFrame", { x: 0, y: 0, w: W, h: H }, framePlaceholder);
-  drawAsset("cameraLogo", L.top.logo, (r) => logoText(r, C.white));
-  drawAsset("crosshair", L.camera.cross, crossPlaceholder);
-  drawIndicator(L.camera.indicator, holdMs / HOLD_MS);
+  drawAsset("collectFrame", { x: 0, y: 0, w: W, h: H }, () => {});
+  drawCross(L.camera.cross);
+  if (camReady) drawIndicator(L.camera.indicator, holdMs / HOLD_MS);
 
   if (DEBUG) drawDebug();
 
@@ -446,32 +444,29 @@ function drawCamera() {
 
   // 손하트 위치 표시
   if (heartPt) {
-    const sz = 90 + 40 * (holdMs / HOLD_MS);
+    const sz = 110 + 50 * (holdMs / HOLD_MS);
     noStroke();
-    fill(232, 48, 138, 220);
+    fill(255, 0, 144, 220);
     heartShape(heartPt.x, heartPt.y - sz * 0.5, sz, sz * 0.9);
   }
 
-  button("backBtn", L.top.back, (r) => iconCircle(r, iconBack));
-
-  const b = L.bar;
-  drawAsset("bar", b.box, barPlaceholder);
-  button("galleryBtn", b.left, galleryPlaceholder);
-  button("flipBtn", b.right, (r) => iconCircle(r, iconFlip));
+  pressCircle(L.bar.left);
+  pressCircle(L.bar.right);
+  pressRect(L.bar.center);
 }
 
 function cameraButtons() {
   const b = L.bar;
   return [
-    { r: L.top.back, fn: () => goto("main") },
-    { r: b.left, fn: () => openList("my") },
+    { c: b.left, fn: () => goto("main") },
     {
-      r: b.right,
+      c: b.right,
       fn: () => {
         facing = facing === "user" ? "environment" : "user";
         startCamera();
       },
     },
+    { r: b.center, fn: () => takePhoto() },
   ];
 }
 
@@ -597,7 +592,7 @@ function tryDetect() {
   }
 }
 
-// 영상을 화면 비율에 맞게 꽉 채우기 (잘라내기)
+// 영상을 카메라 칸 비율에 맞게 꽉 채우기 (잘라내기)
 function updateCrop(r) {
   const vw = videoEl.videoWidth,
     vh = videoEl.videoHeight;
@@ -721,24 +716,24 @@ function drawDebug() {
       fill(
         [4, 6, 7, 8].includes(i) ? C.pink : i === 0 || i === 9 ? C.mint : 255,
       );
-      circle(q.x, q.y, 18);
+      circle(q.x, q.y, 24);
     });
   }
   fill(0, 150);
-  rect(80, 260, 920, 230, 30);
+  rect(110, 460, 1230, 300, 40);
   fill(255);
   textFont("monospace");
   textStyle(NORMAL);
   textAlign(LEFT, TOP);
-  textSize(34);
+  textSize(44);
   text(
     `model ${modelReady ? "ready" : "loading"} · hands ${hands ? hands.length : 0}`,
-    110,
-    285,
+    150,
+    490,
   );
   if (debugInfo) {
-    text(`touch ${debugInfo.touch}  (< ${HEART.touch})`, 110, 340);
-    text(`curl  ${debugInfo.curls}  (< ${HEART.curl})`, 110, 395);
+    text(`touch ${debugInfo.touch}  (< ${HEART.touch})`, 150, 565);
+    text(`curl  ${debugInfo.curls}  (< ${HEART.curl})`, 150, 640);
   }
   if (!hands || !hands.length) debugInfo = null;
 }
@@ -761,7 +756,7 @@ function isHeartDrawing(pts) {
     if (i) len += dist(p.x, p.y, pts[i - 1].x, pts[i - 1].y);
   }
   const size = Math.max(maxX - minX, maxY - minY);
-  if (size < 150) return false; // 너무 작음
+  if (size < 200) return false; // 너무 작음
   const a = pts[0],
     b = pts[pts.length - 1];
   const closed = dist(a.x, a.y, b.x, b.y) < size * 0.4; // 시작점 근처로 돌아옴
@@ -770,7 +765,10 @@ function isHeartDrawing(pts) {
 
 /* ---------- 촬영 ---------- */
 function takePhoto(mark) {
-  if (!camReady || !videoEl) return;
+  if (!camReady || !videoEl) {
+    toast("카메라 준비 중");
+    return;
+  }
   const v = L.camera.view;
   if (!updateCrop(v)) return;
 
@@ -819,27 +817,27 @@ function takePhoto(mark) {
 }
 
 /* =========================================================
-   찍은 사진에 하트 그리기 + 점수
+   review : 찍은 사진에 점수 매기기
+   왼쪽 동그라미 = 다시 찍기, collect! = 저장
    ========================================================= */
 function drawReview() {
   const v = L.camera.view;
-  if (photo) image(photo, v.x, v.y, v.w, v.h);
-
-  drawAsset("cameraFrame", { x: 0, y: 0, w: W, h: H }, framePlaceholder);
-  button("backBtn", L.top.back, (r) => iconCircle(r, iconBack));
+  clipRound(v, () => {
+    if (photo) image(photo, v.x, v.y, v.w, v.h);
+  });
+  drawAsset("collectFrame", { x: 0, y: 0, w: W, h: H }, () => {});
 
   scoreNumber(L.score, rating);
+  scoreSlider(L.slider, rating);
 
-  const b = L.bar;
-  drawAsset("bar", b.box, barPlaceholder);
-  scoreSlider(b.slider, rating);
-  button("saveBtn", b.right, (r) => iconCircle(r, iconCheck, true));
+  pressCircle(L.bar.left);
+  pressRect(L.bar.center);
 }
 
 function reviewButtons() {
   return [
-    { r: L.top.back, fn: () => goto("camera") }, // 다시 찍기
-    { r: L.bar.right, fn: () => saveCurrent() },
+    { c: L.bar.left, fn: () => goto("camera") }, // 다시 찍기
+    { r: L.bar.center, fn: () => saveCurrent() },
   ];
 }
 
@@ -890,16 +888,10 @@ function saveCurrent() {
   uploading = true;
   DB.addPhoto(doc)
     .then((id) => {
-      loadImage(data, (im) => {
-        thumbs[id] = im;
-        myLatest = im;
-      });
-      return refreshMyProfile();
-    })
-    .then(() => {
+      loadImage(data, (im) => (thumbs[id] = im));
       uploading = false;
       toast("collected ♡");
-      openList("my");
+      openMy();
     })
     .catch((err) => {
       console.warn("upload error:", err);
@@ -909,384 +901,206 @@ function saveCurrent() {
 }
 
 /* =========================================================
-   컬렉션 (my / best / user)
-   my   : 내가 모은 사진 (최신순)
-   best : 모두의 사진 점수 랭킹
-   user : 친구 한 명의 사진
+   my : 내가 모은 귀여움 (최신순, 스크롤)
    ========================================================= */
-function openList(mode, user) {
-  listMode = mode;
-  listUser = user || null;
-  listItems = null;
+function openMy() {
+  myItems = null;
   scrollY = 0;
-  goto("list");
-
+  goto("my");
   const token = ++loadToken;
-  const req =
-    mode === "best"
-      ? DB.bestPhotos(30)
-      : DB.photosByUser(mode === "my" ? ME.uid : user.uid);
-  req
+  DB.photosByUser(ME.uid)
     .then((arr) => {
       if (token !== loadToken) return;
-      listItems = arr;
+      myItems = arr;
       arr.forEach(loadThumb);
     })
     .catch((err) => {
       console.warn(err);
       if (token === loadToken) {
-        listItems = [];
+        myItems = [];
         toast("load ✕");
       }
     });
 }
 
-function loadThumb(it) {
-  if (thumbs[it.id] || thumbs[it.id] === false) return;
-  thumbs[it.id] = false; // 불러오는 중
-  loadImage(it.img, (im) => {
-    thumbs[it.id] = im;
-    if (it.uid === ME.uid && (!myLatestT || it.t >= myLatestT)) {
-      myLatest = im;
-      myLatestT = it.t;
-    }
-  });
+function mySlotCount() {
+  const n = myItems ? myItems.length : 0;
+  return Math.max(6, n + (n % 2));
 }
 
-function cellRect(i) {
-  const g = L.list;
-  const cw = (W - g.x0 * 2 - g.gap * (g.cols - 1)) / g.cols;
-  const col = i % g.cols,
-    row = Math.floor(i / g.cols);
+function mySlot(i) {
+  const m = L.my;
+  const row = Math.floor(i / 2);
   return {
-    x: g.x0 + col * (cw + g.gap),
-    y: g.top + row * (g.thumbH + g.gap) - scrollY,
-    w: cw,
-    thumbH: g.thumbH,
+    x: m.rowX[row % 3][i % 2],
+    y: m.top + row * m.rowGap - scrollY,
+    w: m.slot.w,
+    h: m.slot.h,
   };
 }
 
-function listMaxScroll() {
-  const g = L.list;
-  const rows = Math.ceil((listItems ? listItems.length : 0) / g.cols);
-  return Math.max(0, rows * (g.thumbH + g.gap) - (H - g.top - 60));
+function myMaxScroll() {
+  const m = L.my;
+  const rows = Math.ceil(mySlotCount() / 2);
+  const bottom = m.top + (rows - 1) * m.rowGap + m.slot.h + 140;
+  return Math.max(0, bottom - height / s);
 }
 
-const EMPTY_R = { x: 290, y: 760, w: 500, h: 450 };
-
-function drawList() {
-  drawAsset("listBg", { x: 0, y: 0, w: W, h: H }, () => {});
-  const g = L.list;
-
-  if (listItems === null) {
-    loadingDots(W / 2, H / 2);
-  } else if (listItems.length === 0) {
-    if (listMode === "my") {
-      button("emptyHeart", EMPTY_R, (rr) => {
-        noFill();
-        stroke(C.pink);
-        strokeWeight(LINE.ui * 2);
-        heartR(rr);
-        noStroke();
-        fill(C.pink);
-        rectMode(CENTER);
-        rect(rr.x + rr.w / 2, rr.y + rr.h * 0.46, 90, 10, 5);
-        rect(rr.x + rr.w / 2, rr.y + rr.h * 0.46, 10, 90, 5);
-        rectMode(CORNER);
-      });
-    } else {
-      noFill();
-      stroke(C.pink);
-      strokeWeight(LINE.ui * 2);
-      heartR(EMPTY_R);
+function drawMy() {
+  drawAsset("myBg", { x: 0, y: 0, w: W, h: PAGE_H }, () => {});
+  const m = L.my;
+  clipRect({ x: 0, y: m.clipTop, w: W, h: PAGE_H }, () => {
+    for (let i = 0; i < mySlotCount(); i++) {
+      const r = mySlot(i);
+      if (r.y > height / s || r.y + r.h < m.clipTop - 40) continue;
+      const it = myItems && myItems[i];
+      photoCard(r, m.slot.r, m.border, it);
     }
-  } else {
-    drawingContext.save();
-    drawingContext.beginPath();
-    drawingContext.rect(0, g.top - 20, W, H - g.top + 20);
-    drawingContext.clip();
-
-    listItems.forEach((it, i) => {
-      const c = cellRect(i);
-      if (c.y + c.thumbH < g.top - 40 || c.y > H) return;
-      const th = thumbs[it.id];
-
-      softShadow(30, 0.18);
-      noStroke();
-      fill(C.white);
-      rect(c.x - 6, c.y - 6, c.w + 12, c.thumbH + 12, 30);
-      noShadow();
-      if (th) imageCover(th, c.x, c.y, c.w, c.thumbH, 24);
-      else {
-        fill(C.mint);
-        rect(c.x, c.y, c.w, c.thumbH, 24);
-      }
-
-      // 랭킹 순위
-      if (listMode === "best" && i < 3) {
-        fill(C.pink);
-        circle(c.x + 56, c.y + 56, 76);
-        fill(C.white);
-        textFont("Oswald");
-        textAlign(CENTER, CENTER);
-        textSize(44);
-        text(i + 1, c.x + 56, c.y + 53);
-      }
-      // 랭킹에서는 누가 찍었는지
-      if (listMode === "best")
-        namePill(it.name, c.x + 20, c.y + c.thumbH - 100, 80);
-
-      // 점수
-      const br = { x: c.x + c.w - 170, y: c.y + c.thumbH - 110, w: 150, h: 90 };
-      drawAsset("scoreBadge", br, (r) => {
-        noStroke();
-        fill(C.pink);
-        rect(r.x, r.y, r.w, r.h, r.h / 2);
-      });
-      label(br, it.score, C.white, 54, "Oswald", 0.46);
-    });
-    drawingContext.restore();
-  }
-
-  // 위쪽 (스크롤해도 고정)
-  noStroke();
-  fill(C.bg);
-  if (!img.listBg) rect(0, 0, W, g.top - 30);
-  button("backBtn", L.top.back, (r) => iconCircle(r, iconBack));
-  if (listMode === "user") {
-    label(L.top.logo, listUser.name, C.pink, 80, "sans-serif", 0.5);
-  } else {
-    const key = listMode === "my" ? "listTitleMy" : "listTitleBest";
-    drawAsset(key, L.top.logo, (r) =>
-      label(r, listMode, C.pink, 110, "Oswald", 0.5),
-    );
-  }
+  });
+  if (myItems === null) loadingDots(W / 2, 1300);
+  pressCircle(m.back);
 }
 
-function listButtons() {
-  return [
-    {
-      r: L.top.back,
-      fn: () => (listMode === "user" ? openPeople() : goto("main")),
-    },
-  ];
+function myButtons() {
+  return [{ c: L.my.back, fn: () => goto("main") }];
 }
 
-function tapList(p) {
-  if (!listItems) return;
-  if (listItems.length === 0) {
-    if (listMode === "my" && inRect(p, EMPTY_R)) goto("camera");
+function tapMy(p) {
+  if (!myItems || p.y < L.my.clipTop) return;
+  for (let i = 0; i < mySlotCount(); i++) {
+    if (!inRect(p, mySlot(i))) continue;
+    if (myItems[i]) openDetail(myItems[i], "my");
+    else if (myItems.length === 0) goto("camera"); // 비어 있으면 바로 수집하러
     return;
-  }
-  if (p.y < L.list.top - 20) return;
-  for (let i = 0; i < listItems.length; i++) {
-    const c = cellRect(i);
-    if (inRect(p, { x: c.x, y: c.y, w: c.w, h: c.thumbH })) {
-      detailItem = listItems[i];
-      goto("detail");
-      return;
-    }
   }
 }
 
 /* =========================================================
-   share : 나랑 친구들 프로필
+   friends : 친구들의 귀여움 + 랭킹
+   왼쪽 랭킹(모두의 사진 점수 1~3위)은 고정, 오른쪽 사진만 스크롤
    ========================================================= */
-function openPeople() {
-  people = null;
+function openFriends() {
+  friendItems = null;
+  rankItems = [];
   scrollY = 0;
-  goto("people");
+  goto("friends");
   const token = ++loadToken;
-  DB.users()
-    .then((arr) => {
+  Promise.all([DB.recentPhotos(60), DB.bestPhotos(3)])
+    .then(([recent, best]) => {
       if (token !== loadToken) return;
-      // 나를 맨 위로
-      arr.sort(
-        (a, b) =>
-          (b.uid === ME.uid) - (a.uid === ME.uid) || b.updated - a.updated,
-      );
-      if (!arr.some((u) => u.uid === ME.uid))
-        arr.unshift({
-          uid: ME.uid,
-          name: ME.name || "나",
-          count: 0,
-          best: 0,
-          avatar: "",
-        });
-      people = arr;
-      for (const u of arr) {
-        if (u.avatar && !avatars[u.uid + u.updated]) {
-          avatars[u.uid + u.updated] = false;
-          loadImage(u.avatar, (im) => {
-            avatars[u.uid + u.updated] = im;
-          });
-        }
-      }
+      friendItems = recent.filter((p) => p.uid !== ME.uid);
+      rankItems = best;
+      friendItems.forEach(loadThumb);
+      best.forEach(loadThumb);
     })
     .catch((err) => {
       console.warn(err);
       if (token === loadToken) {
-        people = [];
+        friendItems = [];
         toast("load ✕");
       }
     });
 }
 
-function personRect(i) {
-  const p = L.people;
+function friendCount() {
+  return Math.max(4, friendItems ? friendItems.length : 0);
+}
+
+function friendCard(i) {
+  const f = L.friends;
   return {
-    x: p.x0,
-    y: p.top + i * (p.cardH + p.gap) - scrollY,
-    w: W - p.x0 * 2,
-    h: p.cardH,
+    x: f.xs[i % 2],
+    y: f.top + i * f.gap - scrollY,
+    w: f.card.w,
+    h: f.card.h,
   };
 }
 
-function peopleMaxScroll() {
-  const p = L.people;
-  const n = people ? people.length : 0;
-  return Math.max(0, n * (p.cardH + p.gap) - (H - p.top - 60));
+function friendsMaxScroll() {
+  const f = L.friends;
+  const bottom = f.top + (friendCount() - 1) * f.gap + f.card.h + 160;
+  return Math.max(0, bottom - height / s);
 }
 
-function editRect(r) {
-  return { x: r.x + r.w - 130, y: r.y + r.h / 2 - 50, w: 100, h: 100 };
-}
+function drawFriends() {
+  drawAsset("friendsBg", { x: 0, y: 0, w: W, h: PAGE_H }, () => {});
+  const f = L.friends;
 
-function drawPeople() {
-  drawAsset("listBg", { x: 0, y: 0, w: W, h: H }, () => {});
-  const P = L.people;
-
-  if (people === null) {
-    loadingDots(W / 2, H / 2);
-  } else {
-    drawingContext.save();
-    drawingContext.beginPath();
-    drawingContext.rect(0, P.top - 20, W, H - P.top + 20);
-    drawingContext.clip();
-
-    people.forEach((u, i) => {
-      const r = personRect(i);
-      if (r.y + r.h < P.top - 40 || r.y > H) return;
-      const isMe = u.uid === ME.uid;
-
-      // 카드
-      push();
-      const pressed =
-        pointer.down &&
-        !pointer.moved &&
-        inRect({ x: pointer.sx, y: pointer.sy }, r);
-      if (pressed) {
-        translate(r.x + r.w / 2, r.y + r.h / 2);
-        scale(0.97);
-        translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
+  // 오른쪽 사진들 (스크롤)
+  clipRect({ x: f.clipLeft, y: f.clipTop, w: W, h: PAGE_H }, () => {
+    for (let i = 0; i < friendCount(); i++) {
+      const r = friendCard(i);
+      if (r.y > height / s || r.y + r.h + 120 < f.clipTop) continue;
+      const it = friendItems && friendItems[i];
+      photoCard(r, f.card.r, f.border, it);
+      if (it) {
+        scoreHeart(r.x + r.w - 87, r.y + r.h - 89, 128, it.score);
+        namePill(it.name, r.x + 18, r.y + 18, 78);
       }
-      drawAsset("personCard", r, (rr) => {
-        softShadow(30, 0.16);
-        noStroke();
-        fill(isMe ? C.pink : C.white);
-        rect(rr.x, rr.y, rr.w, rr.h, 60);
-        noShadow();
-      });
-
-      // 프로필 사진 (가장 최근에 찍은 사진)
-      const d = r.h - 50;
-      const ax = r.x + 25,
-        ay = r.y + 25;
-      const av = avatars[u.uid + u.updated];
-      noStroke();
-      fill(isMe ? C.white : C.bg);
-      circle(ax + d / 2, ay + d / 2, d + 10);
-      if (av) imageCover(av, ax, ay, d, d, d / 2);
-      else {
-        fill(isMe ? C.bg : C.pink);
-        heartShape(ax + d / 2, ay + d * 0.28, d * 0.5, d * 0.45);
-      }
-      drawAsset(
-        "avatarFrame",
-        { x: ax - 10, y: ay - 10, w: d + 20, h: d + 20 },
-        () => {},
-      );
-
-      // 이름
-      const tx = ax + d + 40;
-      noStroke();
-      fill(isMe ? C.white : C.ink);
-      textFont("sans-serif");
-      textStyle(BOLD);
-      textAlign(LEFT, CENTER);
-      textSize(58);
-      text(u.name || "?", tx, r.y + r.h * 0.36);
-
-      // 모은 개수 · 최고 점수
-      const col = isMe ? C.white : C.pink;
-      fill(col);
-      heartShape(tx + 20, r.y + r.h * 0.6, 40, 36);
-      textFont("Oswald");
-      textStyle(NORMAL);
-      textSize(46);
-      text(u.count || 0, tx + 55, r.y + r.h * 0.68);
-      const bx = tx + 55 + textWidth(String(u.count || 0)) + 50;
-      noFill();
-      stroke(col);
-      strokeWeight(LINE.ui);
-      rect(bx, r.y + r.h * 0.68 - 30, 150, 60, 30);
-      noStroke();
-      fill(col);
-      textAlign(CENTER, CENTER);
-      textSize(36);
-      text("best " + (u.best || 0), bx + 75, r.y + r.h * 0.68 - 2);
-
-      // 내 이름 바꾸기
-      if (isMe) {
-        const er = editRect(r);
-        drawAsset("editBtn", er, (rr) => {
-          noStroke();
-          fill(255, 60);
-          circle(rr.x + rr.w / 2, rr.y + rr.h / 2, rr.w);
-          stroke(C.white);
-          strokeWeight(rr.w * LINE.icon);
-          noFill();
-          iconPencil(rr.x + rr.w / 2, rr.y + rr.h / 2, rr.w * 0.42);
-        });
-      }
-      pop();
-    });
-    drawingContext.restore();
-  }
-
-  noStroke();
-  fill(C.bg);
-  if (!img.listBg) rect(0, 0, W, P.top - 30);
-  button("backBtn", L.top.back, (r) => iconCircle(r, iconBack));
-  drawAsset("peopleTitle", L.top.logo, (r) =>
-    label(r, "share", C.pink, 110, "Oswald", 0.5),
-  );
-}
-
-function peopleButtons() {
-  return [{ r: L.top.back, fn: () => goto("main") }];
-}
-
-function tapPeople(p) {
-  if (!people || p.y < L.people.top - 20) return;
-  for (let i = 0; i < people.length; i++) {
-    const r = personRect(i);
-    if (!inRect(p, r)) continue;
-    const u = people[i];
-    if (u.uid === ME.uid) {
-      if (inRect(p, editRect(r)))
-        askName(() => refreshMyProfile().then(openPeople));
-      else openList("my");
-    } else {
-      openList("user", u);
     }
-    return;
+  });
+
+  // 랭킹 (고정)
+  const ctx = drawingContext;
+  rankItems.forEach((it, i) => {
+    const pos = f.rank[i];
+    const hp = heartPhoto(it);
+    const mw = img.heartMask.width,
+      mh = img.heartMask.height;
+    if (hp) ctx.drawImage(hp, pos.x, pos.y, mw, mh);
+    const over = img["rankOver" + (i + 1)];
+    if (over) image(over, pos.x, pos.y);
+    scoreOutline(it.score, pos.x + mw / 2, pos.y + mh * 0.58, 96);
+    namePill(it.name, pos.x + mw / 2 - 90, pos.y + mh * 0.68, 76, true);
+  });
+
+  if (friendItems === null) loadingDots(1090, 1300);
+  pressCircle(f.back);
+}
+
+function friendsButtons() {
+  return [{ c: L.friends.back, fn: () => goto("main") }];
+}
+
+function tapFriends(p) {
+  const f = L.friends;
+  // 랭킹 하트
+  for (let i = 0; i < rankItems.length; i++) {
+    const pos = f.rank[i];
+    const box = {
+      x: pos.x,
+      y: pos.y,
+      w: img.heartMask.width,
+      h: img.heartMask.height,
+    };
+    if (inHeart(p, box)) return openDetail(rankItems[i], "friends");
+  }
+  if (!friendItems || p.x < f.clipLeft || p.y < f.clipTop) return;
+  for (let i = 0; i < friendItems.length; i++) {
+    if (inRect(p, friendCard(i))) return openDetail(friendItems[i], "friends");
   }
 }
 
 /* =========================================================
-   사진 크게 보기
+   detail : 사진 크게 보기
+   왼쪽 동그라미 = 뒤로, 오른쪽 동그라미 = 삭제(내 사진만, 두 번 누르기)
    ========================================================= */
+function openDetail(it, from) {
+  detailItem = it;
+  detailFrom = from;
+  const keep = scrollY;
+  goto("detail");
+  scrollY = keep;
+}
+
+function backFromDetail() {
+  const keep = scrollY;
+  scene = detailFrom;
+  fadeIn = 255;
+  fit();
+  scrollY = keep;
+}
+
 function drawDetail() {
   const it = detailItem;
   if (!it) {
@@ -1295,41 +1109,54 @@ function drawDetail() {
   }
   const v = L.camera.view;
   const th = thumbs[it.id];
-  if (th) image(th, v.x, v.y, v.w, v.h);
+  clipRound(v, () => {
+    noStroke();
+    fill(C.mint);
+    rect(v.x, v.y, v.w, v.h);
+    if (th) imageCover(th, v.x, v.y, v.w, v.h, 0);
+  });
+  drawAsset("collectFrame", { x: 0, y: 0, w: W, h: H }, () => {});
 
-  drawAsset("cameraFrame", { x: 0, y: 0, w: W, h: H }, framePlaceholder);
-  button("backBtn", L.top.back, (r) => iconCircle(r, iconBack));
-  if (it.uid !== ME.uid)
-    namePill(it.name, L.top.logo.x + 40, L.top.logo.y + 5, 90);
+  // collect! 글자 위에 점수와 이름
+  const c = L.bar.center;
+  noStroke();
+  fill(C.white);
+  rect(c.x + 20, c.y + 45, c.w - 40, c.h - 90, 40);
+  scoreOutline(it.score, c.x + c.w / 2, c.y + c.h / 2, 150);
+  namePill(it.name, v.x + 40, v.y + 40, 80);
 
-  const b = L.bar;
-  drawAsset("bar", b.box, barPlaceholder);
-  if (it.uid === ME.uid)
-    button("deleteBtn", b.left, (r) => iconCircle(r, iconTrash, delArmed));
-  scoreNumber(
-    { x: b.box.x + 200, y: b.box.y, w: b.box.w - 400, h: b.box.h },
-    it.score,
-    150,
-  );
+  const mine = it.uid === ME.uid;
+  if (mine) {
+    // 오른쪽 동그라미에 삭제 표시
+    const r = L.bar.right;
+    stroke(C.white);
+    strokeWeight(14);
+    strokeCap(ROUND);
+    const u = delArmed ? 46 : 36;
+    line(r.x - u, r.y - u, r.x + u, r.y + u);
+    line(r.x + u, r.y - u, r.x - u, r.y + u);
+  }
+  pressCircle(L.bar.left);
+  if (mine) pressCircle(L.bar.right);
 }
 
 function detailButtons() {
-  const list = [{ r: L.top.back, fn: () => goto("list") }];
+  const list = [{ c: L.bar.left, fn: () => backFromDetail() }];
   if (detailItem && detailItem.uid === ME.uid) {
     list.push({
-      r: L.bar.left,
+      c: L.bar.right,
       fn: () => {
         if (!delArmed) {
           delArmed = true;
+          toast("한 번 더 누르면 삭제");
           return;
         }
         const it = detailItem;
         uploading = true;
         DB.deletePhoto(it.id)
-          .then(() => refreshMyProfile())
           .then(() => {
             uploading = false;
-            openList(listMode, listUser);
+            detailFrom === "my" ? openMy() : openFriends();
           })
           .catch((err) => {
             console.warn(err);
@@ -1343,53 +1170,129 @@ function detailButtons() {
 }
 
 /* =========================================================
-   내 프로필 (닉네임 + 통계)
+   사진 칸 / 사진 불러오기
    ========================================================= */
-function refreshMyProfile() {
-  return DB.photosByUser(ME.uid).then((arr) => {
-    const best = arr.reduce((m, x) => Math.max(m, x.score), 0);
-    const latest = arr[0];
-    return (latest ? makeAvatar(latest.img) : Promise.resolve("")).then(
-      (avatar) =>
-        DB.saveUser(ME.uid, {
-          uid: ME.uid,
-          name: ME.name || "나",
-          count: arr.length,
-          best,
-          avatar,
-          updated: Date.now(),
-        }),
-    );
+function loadThumb(it) {
+  if (thumbs[it.id] || thumbs[it.id] === false) return;
+  thumbs[it.id] = false; // 불러오는 중
+  loadImage(it.img, (im) => {
+    thumbs[it.id] = im;
   });
 }
 
-// 프로필용 작은 동그라미 사진 만들기
-function makeAvatar(dataURL) {
-  return new Promise((resolve) => {
-    const im = new Image();
-    im.onload = () => {
-      const S = 200,
-        cv = document.createElement("canvas");
-      cv.width = cv.height = S;
-      const side = Math.min(im.width, im.height);
-      cv.getContext("2d").drawImage(
-        im,
-        (im.width - side) / 2,
-        (im.height - side) / 2,
-        side,
-        side,
-        0,
-        0,
-        S,
-        S,
-      );
-      resolve(cv.toDataURL("image/jpeg", 0.7));
-    };
-    im.onerror = () => resolve("");
-    im.src = dataURL;
-  });
+// 민트 칸 + 줄무늬 테두리 (사진이 있으면 사진으로 채움)
+function photoCard(r, radius, widths, it) {
+  const cols = ["#FFFFFF", "#E8A8E5", "#CFEBFF", "#8ED9C4", "#FFFFFF"];
+  let e = widths.reduce((a, b) => a + b, 0);
+  noStroke();
+  for (let k = 0; k < widths.length; k++) {
+    fill(cols[k]);
+    rect(r.x - e, r.y - e, r.w + 2 * e, r.h + 2 * e, radius + e);
+    e -= widths[k];
+  }
+  fill(C.mint);
+  rect(r.x, r.y, r.w, r.h, radius);
+  const th = it && thumbs[it.id];
+  if (th) imageCover(th, r.x, r.y, r.w, r.h, radius);
 }
 
+// 하트 모양으로 자른 사진 (랭킹용)
+function heartPhoto(it) {
+  if (heartCache[it.id]) return heartCache[it.id];
+  const th = thumbs[it.id];
+  const m = img.heartMask;
+  if (!th || !m) return null;
+  const c = document.createElement("canvas");
+  c.width = m.width;
+  c.height = m.height;
+  const x = c.getContext("2d");
+  const k = Math.max(c.width / th.width, c.height / th.height);
+  const sw = c.width / k,
+    sh = c.height / k;
+  x.drawImage(
+    th.canvas,
+    (th.width - sw) / 2,
+    (th.height - sh) / 2,
+    sw,
+    sh,
+    0,
+    0,
+    c.width,
+    c.height,
+  );
+  x.globalCompositeOperation = "destination-in";
+  x.drawImage(m.canvas, 0, 0);
+  heartCache[it.id] = c;
+  return c;
+}
+
+// 작은 하트 + 점수 (friends 카드 오른쪽 아래)
+function scoreHeart(x, y, size, score) {
+  const ctx = drawingContext;
+  if (tinted.white)
+    ctx.drawImage(tinted.white, x - 6, y - 6, size + 12, size + 12);
+  if (tinted.pink) ctx.drawImage(tinted.pink, x, y, size, size);
+  scoreOutline(score, x + size / 2, y + size * 0.45, size * 0.36);
+}
+
+function makeTintedHearts() {
+  const m = img.heartMask;
+  if (!m) return;
+  const mk = (col) => {
+    const c = document.createElement("canvas");
+    c.width = m.width;
+    c.height = m.height;
+    const x = c.getContext("2d");
+    x.drawImage(m.canvas, 0, 0);
+    x.globalCompositeOperation = "source-in";
+    x.fillStyle = col;
+    x.fillRect(0, 0, c.width, c.height);
+    return c;
+  };
+  tinted.pink = mk(C.pink);
+  tinted.white = mk(C.white);
+}
+
+/* =========================================================
+   떠다니는 작은 하트 (모든 화면)
+   ========================================================= */
+function makeFloaters() {
+  floaters = [];
+  for (let i = 0; i < FLOATERS; i++) floaters.push(newFloater(random(height)));
+}
+
+function newFloater(y) {
+  return {
+    x: random(width),
+    y,
+    size: random(0.75, 1.15),
+    speed: random(0.35, 0.9),
+    phase: random(TWO_PI),
+    sway: random(10, 30),
+    spin: random(-0.15, 0.15),
+  };
+}
+
+function drawFloaters() {
+  const im = img.heartSmall;
+  if (!im) return;
+  const t = millis() / 1000;
+  for (const f of floaters) {
+    const w = im.width * s * f.size,
+      h = im.height * s * f.size;
+    f.y -= f.speed * (deltaTime / 16.7) * (height / 800);
+    if (f.y < -h * 2) Object.assign(f, newFloater(height + h * 2));
+    push();
+    translate(f.x + Math.sin(t * 1.3 + f.phase) * f.sway, f.y);
+    rotate(Math.sin(t + f.phase) * f.spin);
+    image(im, -w / 2, -h / 2, w, h);
+    pop();
+  }
+}
+
+/* =========================================================
+   이름 입력
+   ========================================================= */
 function askName(done) {
   const wrap = document.createElement("div");
   Object.assign(wrap.style, {
@@ -1401,7 +1304,7 @@ function askName(done) {
     alignItems: "center",
     justifyContent: "center",
     gap: "16px",
-    background: "rgba(249,211,236,0.94)",
+    background: "rgba(253,212,242,0.94)",
   });
   const input = document.createElement("input");
   input.type = "text";
@@ -1413,7 +1316,7 @@ function askName(done) {
     textAlign: "center",
     width: "64vw",
     padding: "14px 20px",
-    border: "2px solid #E8308A",
+    border: "2px solid #FF0090",
     borderRadius: "999px",
     outline: "none",
     color: "#2B1A22",
@@ -1426,7 +1329,7 @@ function askName(done) {
     padding: "12px 36px",
     border: "none",
     borderRadius: "999px",
-    background: "#E8308A",
+    background: "#FF0090",
     color: "#fff",
   });
   const cancel = document.createElement("button");
@@ -1440,7 +1343,7 @@ function askName(done) {
     border: "none",
     borderRadius: "50%",
     background: "#fff",
-    color: "#E8308A",
+    color: "#FF0090",
     font: "bold 18px sans-serif",
   });
   const submit = () => {
@@ -1525,6 +1428,23 @@ const DB = {
     );
   },
 
+  // 모두의 최근 사진 (friends 화면용)
+  recentPhotos(n) {
+    if (this.fs) {
+      return this.fs
+        .collection("photos")
+        .orderBy("t", "desc")
+        .limit(n)
+        .get()
+        .then((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    }
+    return Promise.resolve(
+      this._local("photos")
+        .sort((a, b) => b.t - a.t)
+        .slice(0, n),
+    );
+  },
+
   bestPhotos(n) {
     if (this.fs) {
       return this.fs
@@ -1547,26 +1467,6 @@ const DB = {
       "photos",
       this._local("photos").filter((p) => p.id !== id),
     );
-  },
-
-  users() {
-    if (this.fs) {
-      return this.fs
-        .collection("users")
-        .orderBy("updated", "desc")
-        .limit(100)
-        .get()
-        .then((snap) => snap.docs.map((d) => d.data()));
-    }
-    return Promise.resolve(this._local("users"));
-  },
-
-  saveUser(uid, data) {
-    if (this.fs)
-      return this.fs.collection("users").doc(uid).set(data, { merge: true });
-    const arr = this._local("users").filter((u) => u.uid !== uid);
-    arr.push(data);
-    return this._save("users", arr);
   },
 
   _local(key) {
@@ -1598,10 +1498,17 @@ function currentButtons() {
   if (scene === "main") return mainButtons();
   if (scene === "camera") return cameraButtons();
   if (scene === "review") return reviewButtons();
-  if (scene === "list") return listButtons();
+  if (scene === "my") return myButtons();
+  if (scene === "friends") return friendsButtons();
   if (scene === "detail") return detailButtons();
-  if (scene === "people") return peopleButtons();
   return [];
+}
+
+// 버튼 모양: c = 동그라미, r = 네모, heart = 하트
+function hitButton(p, b) {
+  if (b.c) return dist(p.x, p.y, b.c.x, b.c.y) <= b.c.r;
+  if (b.heart) return inHeart(p, b.heart);
+  return inRect(p, b.r);
 }
 
 function onDown(e) {
@@ -1618,25 +1525,21 @@ function onDown(e) {
     sx: p.x,
     sy: p.y,
     moved: false,
-    startScroll: scrollY,
+    lastY: p.y,
+    lastT: performance.now(),
   });
+  scrollVel = 0;
 
-  const onBtn = currentButtons().some((b) => inRect(p, b.r));
+  const onBtn = currentButtons().some((b) => hitButton(p, b));
 
   // 카메라 화면에 하트 그리기 시작
-  if (
-    scene === "camera" &&
-    camReady &&
-    !onBtn &&
-    !inRect(p, L.bar.box) &&
-    inRect(p, L.camera.view)
-  ) {
+  if (scene === "camera" && camReady && !onBtn && inRect(p, L.camera.view)) {
     curStroke = [p];
   }
   // 점수 바 드래그
-  if (scene === "review" && inRect(p, L.bar.slider)) {
+  if (scene === "review" && inRect(p, L.slider)) {
     sliding = true;
-    rating = sliderValue(L.bar.slider, p.x);
+    rating = sliderValue(L.slider, p.x);
   }
 }
 
@@ -1646,20 +1549,24 @@ function onMove(e) {
   const p = toDesign(e);
   pointer.x = p.x;
   pointer.y = p.y;
-  if (dist(p.x, p.y, pointer.sx, pointer.sy) > 18) pointer.moved = true;
+  if (dist(p.x, p.y, pointer.sx, pointer.sy) > 24) pointer.moved = true;
 
   if (sliding) {
-    rating = sliderValue(L.bar.slider, p.x);
+    rating = sliderValue(L.slider, p.x);
     return;
   }
   if (curStroke) {
     const last = curStroke[curStroke.length - 1];
-    if (dist(p.x, p.y, last.x, last.y) > 4) curStroke.push(p);
+    if (dist(p.x, p.y, last.x, last.y) > 5) curStroke.push(p);
   }
-  if (scene === "list" || scene === "people") {
-    const max = scene === "list" ? listMaxScroll() : peopleMaxScroll();
-    scrollY = constrain(pointer.startScroll - (p.y - pointer.sy), 0, max);
+  if ((scene === "my" || scene === "friends") && pointer.moved) {
+    const dy = p.y - pointer.lastY;
+    const now = performance.now();
+    scrollBy_(-dy);
+    scrollVel = (-dy / Math.max(1, now - pointer.lastT)) * 16;
+    pointer.lastT = now;
   }
+  pointer.lastY = p.y;
 }
 
 function onUp(e) {
@@ -1683,14 +1590,20 @@ function onUp(e) {
   }
   if (pointer.moved) return;
 
+  // how to use 가 열려 있으면 아무 데나 눌러서 닫기
+  if (scene === "main" && howto.state !== "closed") {
+    closeHowto();
+    return;
+  }
+
   for (const b of currentButtons()) {
-    if (inRect(p, b.r) && inRect({ x: pointer.sx, y: pointer.sy }, b.r)) {
+    if (hitButton(p, b) && hitButton({ x: pointer.sx, y: pointer.sy }, b)) {
       b.fn();
       return;
     }
   }
-  if (scene === "list") tapList(p);
-  if (scene === "people") tapPeople(p);
+  if (scene === "my") tapMy(p);
+  if (scene === "friends") tapFriends(p);
   if (
     scene === "camera" &&
     camError &&
@@ -1699,24 +1612,38 @@ function onUp(e) {
     startCamera();
 }
 
+/* ---------- 스크롤 (손을 떼도 살짝 미끄러짐) ---------- */
+function scrollBy_(d) {
+  if (scene === "my") scrollY = constrain(scrollY + d, 0, myMaxScroll());
+  if (scene === "friends")
+    scrollY = constrain(scrollY + d, 0, friendsMaxScroll());
+}
+
+function updateScroll() {
+  if (pointer.down || Math.abs(scrollVel) < 0.3) return;
+  scrollBy_(scrollVel);
+  scrollVel *= 0.93;
+}
+
 /* =========================================================
    그리기 도우미
    ========================================================= */
-function softShadow(blur, alpha) {
-  drawingContext.shadowColor = `rgba(150, 20, 80, ${alpha})`;
-  const k = s * pixelDensity(); // 그림자는 화면 배율을 따로 적용해야 함
-  drawingContext.shadowBlur = blur * k;
-  drawingContext.shadowOffsetY = blur * 0.3 * k;
-}
-
-function noShadow() {
-  drawingContext.shadowColor = "transparent";
-  drawingContext.shadowBlur = 0;
-  drawingContext.shadowOffsetY = 0;
-}
-
 function inRect(p, r) {
   return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+}
+
+// 하트 모양 안을 눌렀는지 (heart_mask 이미지로 판정)
+function inHeart(p, r) {
+  if (!inRect(p, r)) return false;
+  const m = img.heartMask;
+  if (!m) return true;
+  if (!heartMaskData)
+    heartMaskData = m.canvas
+      .getContext("2d")
+      .getImageData(0, 0, m.width, m.height).data;
+  const u = Math.floor(((p.x - r.x) / r.w) * (m.width - 1));
+  const v = Math.floor(((p.y - r.y) / r.h) * (m.height - 1));
+  return heartMaskData[(v * m.width + u) * 4 + 3] > 60;
 }
 
 // 그래픽이 있으면 이미지, 없으면 임시 도형
@@ -1725,22 +1652,45 @@ function drawAsset(key, r, fallback) {
   else fallback(r);
 }
 
-// 누르는 동안 살짝 작아지는 버튼
-function button(key, r, fallback) {
-  const pressed =
-    pointer.down &&
-    !pointer.moved &&
-    !curStroke &&
-    !sliding &&
-    inRect({ x: pointer.sx, y: pointer.sy }, r);
-  push();
-  if (pressed) {
-    translate(r.x + r.w / 2, r.y + r.h / 2);
-    scale(0.92);
-    translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
-  }
-  drawAsset(key, r, fallback);
-  pop();
+// 누르는 동안 동그라미·버튼이 살짝 밝아짐
+function isPressing(hit) {
+  return (
+    pointer.down && !pointer.moved && !curStroke && !sliding && hit(pointer)
+  );
+}
+
+function pressCircle(c) {
+  if (!isPressing((p) => dist(p.sx, p.sy, c.x, c.y) <= c.r)) return;
+  noStroke();
+  fill(255, 110);
+  circle(c.x, c.y, c.r * 1.7);
+}
+
+function pressRect(r) {
+  if (!isPressing((p) => inRect({ x: p.sx, y: p.sy }, r))) return;
+  noStroke();
+  fill(255, 90);
+  rect(r.x + 30, r.y + 60, r.w - 60, r.h - 120, 60);
+}
+
+function clipRect(r, fn) {
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(r.x, r.y, r.w, r.h);
+  drawingContext.clip();
+  fn();
+  drawingContext.restore();
+}
+
+function clipRound(r, fn) {
+  drawingContext.save();
+  drawingContext.beginPath();
+  if (drawingContext.roundRect)
+    drawingContext.roundRect(r.x, r.y, r.w, r.h, r.r);
+  else drawingContext.rect(r.x, r.y, r.w, r.h);
+  drawingContext.clip();
+  fn();
+  drawingContext.restore();
 }
 
 function heartShape(cx, top, w, h) {
@@ -1773,94 +1723,54 @@ function heartR(r) {
   heartShape(r.x + r.w / 2, r.y, r.w, r.h);
 }
 
-function fillHeart(r, col) {
-  noStroke();
-  fill(col);
-  heartR(r);
-}
-
-function label(r, str, col, size, font, yRatio) {
-  noStroke();
-  fill(col);
-  textFont(font);
-  textStyle(BOLD);
-  textAlign(CENTER, CENTER);
-  textSize(size);
-  text(str, r.x + r.w / 2, r.y + r.h * yRatio);
-}
-
-function logoText(r, col) {
-  push();
-  textFont("Syncopate");
-  textStyle(BOLD);
-  let ts = r.h * 0.75;
-  textSize(ts);
-  let total = textWidth("Cute") + textWidth("Collect") + ts * 0.9;
-  if (total > r.w) {
-    ts *= r.w / total;
-    textSize(ts);
-  }
-  const a = textWidth("Cute"),
-    b = textWidth("Collect"),
-    g = ts * 0.9;
-  total = a + b + g;
-  const x0 = r.x + r.w / 2 - total / 2,
-    cy = r.y + r.h / 2;
-  noStroke();
-  fill(col);
-  textAlign(LEFT, CENTER);
-  text("Cute", x0, cy);
-  text("Collect", x0 + a + g, cy);
-  heartShape(x0 + a + g / 2, cy - ts * 0.62, g * 0.75, g * 0.68);
-  pop();
-}
-
 // 점수 바: 왼쪽 1점 ~ 오른쪽 100점
 function scoreSlider(r, score) {
-  const pad = r.h * 0.4;
+  const pad = r.h * 0.45;
   const x0 = r.x + pad,
     x1 = r.x + r.w - pad,
     cy = r.y + r.h / 2;
   const kx = map(score, 1, 100, x0, x1);
+  noStroke();
+  fill(255, 230);
+  rect(r.x, r.y + r.h * 0.2, r.w, r.h * 0.6, r.h * 0.3);
   strokeCap(ROUND);
   stroke(C.bg);
-  strokeWeight(12);
+  strokeWeight(18);
   line(x0, cy, x1, cy);
   stroke(C.pink);
   line(x0, cy, kx, cy);
-  const ks = r.h * 0.62;
-  drawAsset(
-    "scoreKnob",
-    { x: kx - ks / 2, y: cy - ks / 2, w: ks, h: ks },
-    (rr) => {
-      softShadow(18, 0.35);
-      noStroke();
-      fill(C.pink);
-      heartShape(rr.x + rr.w / 2, rr.y + rr.h * 0.05, rr.w, rr.h * 0.9);
-      noShadow();
-    },
-  );
+  const ks = r.h * 0.75;
+  noStroke();
+  fill(C.white);
+  heartShape(kx, cy - ks * 0.5, ks * 1.15, ks * 1.05);
+  fill(C.pink);
+  heartShape(kx, cy - ks * 0.42, ks, ks * 0.9);
 }
 
 function sliderValue(r, x) {
-  const pad = r.h * 0.4;
+  const pad = r.h * 0.45;
   return Math.round(
     constrain(map(x, r.x + pad, r.x + r.w - pad, 1, 100), 1, 100),
   );
 }
 
-function scoreNumber(r, score, size) {
+// 흰 글씨 + 분홍 테두리 숫자
+function scoreOutline(score, x, y, size) {
   push();
   textFont("Oswald");
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
-  textSize(size || 220);
-  softShadow(30, 0.45);
-  noStroke();
+  textSize(size);
+  stroke(C.pink);
+  strokeWeight(size * 0.14);
+  strokeJoin(ROUND);
   fill(C.white);
-  text(score, r.x + r.w / 2, r.y + r.h * 0.45);
-  noShadow();
+  text(score, x, y);
   pop();
+}
+
+function scoreNumber(r, score) {
+  scoreOutline(score, r.x + r.w / 2, r.y + r.h / 2, 300);
 }
 
 function imageCover(im, x, y, w, h, radius) {
@@ -1887,45 +1797,21 @@ function imageCover(im, x, y, w, h, radius) {
   drawingContext.restore();
 }
 
-/* ---------- 임시 그래픽들 ---------- */
-function framePlaceholder() {
-  // 위아래를 살짝 어둡게 해서 흰 UI가 잘 보이게
-  const ctx = drawingContext;
-  let gr = ctx.createLinearGradient(0, 0, 0, 380);
-  gr.addColorStop(0, "rgba(43,26,34,0.45)");
-  gr.addColorStop(1, "rgba(43,26,34,0)");
-  ctx.fillStyle = gr;
-  ctx.fillRect(0, 0, W, 380);
-  gr = ctx.createLinearGradient(0, H - 480, 0, H);
-  gr.addColorStop(0, "rgba(43,26,34,0)");
-  gr.addColorStop(1, "rgba(43,26,34,0.5)");
-  ctx.fillStyle = gr;
-  ctx.fillRect(0, H - 480, W, 480);
-
-  noFill();
-  stroke(255, 200);
-  strokeWeight(LINE.ui);
-  rect(56, 56, W - 112, H - 112, 36);
-}
-
-function crossPlaceholder(r) {
-  stroke(255, 210);
-  strokeWeight(LINE.ui);
-  strokeCap(ROUND);
-  const cx = r.x + r.w / 2,
-    cy = r.y + r.h / 2,
-    a = r.w * 0.32;
-  line(cx - a, cy, cx + a, cy);
-  line(cx, cy - a, cx, cy + a);
+// 가운데 + (흰 선에 분홍 테두리)
+function drawCross(c) {
+  strokeCap(SQUARE);
+  for (const [col, w] of [
+    [C.pink, 10],
+    [C.white, 5],
+  ]) {
+    stroke(col);
+    strokeWeight(w);
+    line(c.x - c.r, c.y, c.x + c.r, c.y);
+    line(c.x, c.y - c.r, c.x, c.y + c.r);
+  }
 }
 
 function drawIndicator(r, t) {
-  if (img.indicator) {
-    tint(255, 120 + 135 * t);
-    image(img.indicator, r.x, r.y, r.w, r.h);
-    noTint();
-    return;
-  }
   // 손하트를 유지하는 만큼 아래부터 차오름
   push();
   const pop_ = 1 + 0.12 * t;
@@ -1933,7 +1819,7 @@ function drawIndicator(r, t) {
   scale(pop_);
   translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
   noStroke();
-  fill(255, 60);
+  fill(255, 90);
   heartR(r);
   if (t > 0) {
     drawingContext.save();
@@ -1945,92 +1831,20 @@ function drawIndicator(r, t) {
     drawingContext.restore();
   }
   noFill();
-  stroke(255, 220);
+  stroke(255, 230);
   strokeWeight(LINE.ui);
   heartR(r);
   pop();
 }
 
-function barPlaceholder(r) {
-  softShadow(40, 0.25);
-  noStroke();
-  fill(255, 235);
-  rect(r.x, r.y, r.w, r.h, r.h / 2);
-  noShadow();
-}
-
-function galleryPlaceholder(r) {
-  const latest = myLatest;
-  noStroke();
-  fill(C.white);
-  rect(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 32);
-  if (latest) imageCover(latest, r.x, r.y, r.w, r.h, 28);
-  else {
-    fill(C.bg);
-    rect(r.x, r.y, r.w, r.h, 28);
-  }
-}
-
-function iconCircle(r, iconFn, active) {
-  const cx = r.x + r.w / 2,
-    cy = r.y + r.h / 2,
-    d = r.w;
-  softShadow(24, 0.22);
-  noStroke();
-  fill(active ? C.pink : C.white);
-  circle(cx, cy, d);
-  noShadow();
-  stroke(active ? C.white : C.pink);
-  strokeWeight(d * LINE.icon);
-  strokeCap(ROUND);
-  strokeJoin(ROUND);
-  noFill();
-  iconFn(cx, cy, d * 0.42, active);
-}
-
-function iconBack(cx, cy, u) {
-  line(cx + u * 0.15, cy - u * 0.4, cx - u * 0.25, cy);
-  line(cx - u * 0.25, cy, cx + u * 0.15, cy + u * 0.4);
-}
-
-function iconCheck(cx, cy, u) {
-  line(cx - u * 0.38, cy, cx - u * 0.1, cy + u * 0.3);
-  line(cx - u * 0.1, cy + u * 0.3, cx + u * 0.4, cy - u * 0.3);
-}
-
-function iconFlip(cx, cy, u) {
-  arc(cx, cy, u * 0.9, u * 0.9, PI * 1.1, PI * 1.9);
-  arc(cx, cy, u * 0.9, u * 0.9, PI * 0.1, PI * 0.9);
-  line(cx + u * 0.43, cy - u * 0.12, cx + u * 0.45, cy - u * 0.38);
-  line(cx + u * 0.43, cy - u * 0.12, cx + u * 0.2, cy - u * 0.15);
-  line(cx - u * 0.43, cy + u * 0.12, cx - u * 0.45, cy + u * 0.38);
-  line(cx - u * 0.43, cy + u * 0.12, cx - u * 0.2, cy + u * 0.15);
-}
-
-function iconShare(cx, cy, u) {
-  line(cx, cy - u * 0.45, cx, cy + u * 0.1);
-  line(cx, cy - u * 0.45, cx - u * 0.2, cy - u * 0.25);
-  line(cx, cy - u * 0.45, cx + u * 0.2, cy - u * 0.25);
-  line(cx - u * 0.15, cy - u * 0.1, cx - u * 0.38, cy - u * 0.1);
-  line(cx - u * 0.38, cy - u * 0.1, cx - u * 0.38, cy + u * 0.42);
-  line(cx - u * 0.38, cy + u * 0.42, cx + u * 0.38, cy + u * 0.42);
-  line(cx + u * 0.38, cy + u * 0.42, cx + u * 0.38, cy - u * 0.1);
-  line(cx + u * 0.38, cy - u * 0.1, cx + u * 0.15, cy - u * 0.1);
-}
-
-function iconPencil(cx, cy, u) {
-  line(cx - u * 0.35, cy + u * 0.35, cx + u * 0.3, cy - u * 0.3);
-  line(cx - u * 0.35, cy + u * 0.35, cx - u * 0.38, cy + u * 0.1);
-  line(cx - u * 0.35, cy + u * 0.35, cx - u * 0.1, cy + u * 0.38);
-}
-
 // 누가 찍었는지 이름표
-function namePill(name, x, y, h) {
+function namePill(name, x, y, h, centered) {
   push();
   textFont("sans-serif");
   textStyle(BOLD);
   textSize(h * 0.48);
   const tw = textWidth(name || "?") + h * 0.8;
+  if (centered) x = x + 90 - tw / 2;
   noStroke();
   fill(255, 235);
   rect(x, y, tw, h, h / 2);
@@ -2044,14 +1858,15 @@ function loadingDots(cx, cy) {
   noStroke();
   for (let i = 0; i < 3; i++) {
     const a = 0.5 + 0.5 * sin(millis() / 180 - i * 0.9);
-    fill(232, 48, 138, 90 + 165 * a);
-    heartShape(cx + (i - 1) * 90, cy - 30 - a * 14, 60, 54);
+    fill(255, 0, 144, 90 + 165 * a);
+    heartShape(cx + (i - 1) * 110, cy - 30 - a * 16, 80, 72);
   }
 }
 
-function iconTrash(cx, cy, u) {
-  line(cx - u * 0.32, cy - u * 0.32, cx + u * 0.32, cy + u * 0.32);
-  line(cx + u * 0.32, cy - u * 0.32, cx - u * 0.32, cy + u * 0.32);
+function easeOutBack(t) {
+  const c1 = 1.2,
+    c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
 /* ---------- 짧은 알림 ---------- */
@@ -2064,13 +1879,15 @@ function drawToast() {
   if (toastT <= 0) return;
   toastT--;
   const a = Math.min(1, toastT / 20) * 255;
+  const y =
+    scene === "camera" || scene === "review" || scene === "detail" ? 1830 : 330;
   textFont("Oswald");
-  textSize(56);
-  const tw = textWidth(toastMsg) + 100;
+  textSize(64);
+  const tw = textWidth(toastMsg) + 120;
   noStroke();
-  fill(232, 48, 138, a);
-  rect(W / 2 - tw / 2, 1420, tw, 110, 55);
+  fill(255, 0, 144, a);
+  rect(W / 2 - tw / 2, y, tw, 120, 60);
   fill(255, a);
   textAlign(CENTER, CENTER);
-  text(toastMsg, W / 2, 1470);
+  text(toastMsg, W / 2, y + 56);
 }
