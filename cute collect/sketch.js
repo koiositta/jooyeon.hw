@@ -82,7 +82,16 @@ const L = {
       { x: 59, y: 2140 },
     ],
   },
-  howto: { x: 19, y: 498, fromX: 1300, fromY: 2100, dur: 650 }, // 안내문 멈추는 위치
+  // how to use 안내문: 멈추는 위치(가운데 cx, cy), 너비, 기울기(도)
+  howto: {
+    cx: 830,
+    cy: 1490,
+    w: 1290,
+    rot: -13.7,
+    fromX: 1300,
+    fromY: 2100,
+    dur: 650,
+  },
 };
 
 /* ---------- 3. 설정 ---------- */
@@ -387,12 +396,12 @@ function drawHowto() {
         : easeOutBack(t);
   const card = img.howtoCard;
   if (!card) return;
-  const x = lerp(h.x + h.fromX, h.x, p);
-  const y = lerp(h.y + h.fromY, h.y, p);
+  const w = h.w;
+  const ch = (card.height / card.width) * w;
   push();
-  translate(x + card.width / 2, y + card.height / 2);
-  rotate(radians(lerp(14, 0, p)));
-  image(card, -card.width / 2, -card.height / 2);
+  translate(lerp(h.cx + h.fromX, h.cx, p), lerp(h.cy + h.fromY, h.cy, p));
+  rotate(radians(lerp(h.rot + 14, h.rot, p)));
+  image(card, -w / 2, -ch / 2, w, ch);
   pop();
 }
 
@@ -450,6 +459,8 @@ function drawCamera() {
     heartShape(heartPt.x, heartPt.y - sz * 0.5, sz, sz * 0.9);
   }
 
+  iconBack(L.bar.left);
+  iconFlip(L.bar.right);
   pressCircle(L.bar.left);
   pressCircle(L.bar.right);
   pressRect(L.bar.center);
@@ -830,6 +841,7 @@ function drawReview() {
   scoreNumber(L.score, rating);
   scoreSlider(L.slider, rating);
 
+  iconBack(L.bar.left);
   pressCircle(L.bar.left);
   pressRect(L.bar.center);
 }
@@ -958,6 +970,7 @@ function drawMy() {
     }
   });
   if (myItems === null) loadingDots(W / 2, 1300);
+  iconBack({ x: 172, y: 177, r: 95 });
   pressCircle(m.back);
 }
 
@@ -1055,6 +1068,7 @@ function drawFriends() {
   });
 
   if (friendItems === null) loadingDots(1090, 1300);
+  iconBack({ x: 178, y: 175, r: 95 });
   pressCircle(f.back);
 }
 
@@ -1136,6 +1150,7 @@ function drawDetail() {
     line(r.x - u, r.y - u, r.x + u, r.y + u);
     line(r.x + u, r.y - u, r.x - u, r.y + u);
   }
+  iconBack(L.bar.left);
   pressCircle(L.bar.left);
   if (mine) pressCircle(L.bar.right);
 }
@@ -1795,6 +1810,47 @@ function imageCover(im, x, y, w, h, radius) {
   drawingContext.clip();
   image(im, x, y, w, h, sx, sy, sw, sh);
   drawingContext.restore();
+}
+
+/* ---------- 동그라미 버튼 위 아이콘 (흰 선) ---------- */
+// 뒤로가기: ←
+function iconBack(c) {
+  const u = c.r * 0.82;
+  push();
+  noFill();
+  stroke(C.white);
+  strokeWeight(u * 0.17);
+  strokeCap(ROUND);
+  strokeJoin(ROUND);
+  line(c.x + u * 0.42, c.y, c.x - u * 0.42, c.y);
+  line(c.x - u * 0.42, c.y, c.x - u * 0.06, c.y - u * 0.36);
+  line(c.x - u * 0.42, c.y, c.x - u * 0.06, c.y + u * 0.36);
+  pop();
+}
+
+// 카메라 전환: 서로 도는 화살표 두 개
+function iconFlip(c) {
+  const u = c.r * 0.82;
+  const rr = u * 0.46;
+  const w = u * 0.16;
+  push();
+  noFill();
+  stroke(C.white);
+  strokeWeight(w);
+  strokeCap(ROUND);
+  strokeJoin(ROUND);
+  arc(c.x, c.y, rr * 2, rr * 2, PI * 1.08, PI * 1.85);
+  arc(c.x, c.y, rr * 2, rr * 2, PI * 0.08, PI * 0.85);
+  // 화살촉 (오른쪽 위, 왼쪽 아래)
+  const ax = c.x + rr * cos(PI * 1.85),
+    ay = c.y + rr * sin(PI * 1.85);
+  line(ax, ay, ax - u * 0.3, ay - u * 0.02);
+  line(ax, ay, ax + u * 0.02, ay - u * 0.3);
+  const bx = c.x + rr * cos(PI * 0.85),
+    by = c.y + rr * sin(PI * 0.85);
+  line(bx, by, bx + u * 0.3, by + u * 0.02);
+  line(bx, by, bx - u * 0.02, by + u * 0.3);
+  pop();
 }
 
 // 가운데 + (흰 선에 분홍 테두리)
