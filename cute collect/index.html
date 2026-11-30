@@ -9,14 +9,14 @@
     <meta name="theme-color" content="#FDD4F2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>Cute♡Collect</title>
+    <title>Cute♡Collect beta</title>
     <link rel="icon" href="data:," />
 
-    <!-- 점수 숫자·알림 글씨용 폰트 -->
+    <!-- 점수 숫자(Pinyon Script)·알림 글씨(Oswald)용 폰트 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Syncopate:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Pinyon+Script&display=swap"
       rel="stylesheet"
     />
 
@@ -44,12 +44,12 @@
     <script src="https://cdn.jsdelivr.net/npm/p5@1.11.1/lib/p5.min.js"></script>
     <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
 
-    <!-- Firebase (친구들과 공유) — 쓸 때 아래 3줄의 주석을 풀고 firebase-config.js도 같이 올리기
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js"></script>
-  --></head>
+    <!-- 베타: Firebase 없이 이 폰에만 저장 -->
+    <script>
+      window.CC_BETA = true;
+    </script>
+  </head>
   <body>
-    <script src="sketch.js"></script>
+    <script src="sketch.js?v=1"></script>
   </body>
 </html>

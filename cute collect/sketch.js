@@ -25,22 +25,34 @@ const ASSETS = {
   mainBg: "assets/main_bg.jpg", // 메인 (작은 하트는 지우고 코드로 띄움)
   collectFrame: "assets/collect_overlay.png", // 카메라 화면 장식 (배경 투명)
   myBg: "assets/my_bg.jpg", // my 배경 (민트 칸은 코드로 그림)
-  friendsBg: "assets/friends_bg.jpg", // friends 배경 (랭킹 판 포함)
+  friendsBg: "assets/friends_bg.jpg", // friends 배경 (무늬 + 제목)
+  rankLayer: "assets/rank_layer.png", // 랭킹 판 + 하트 + 1st·2nd·3rd (살짝 스크롤됨)
   howtoCard: "assets/howto_card.png", // how to use 안내문
   heartSmall: "assets/heart_small.png", // 떠다니는 작은 하트
-  heartMask: "assets/heart_mask.png", // 랭킹 하트 모양
-  rankOver1: "assets/rank_over_1.png", // 1st 글자 (사진 위에 올라감)
-  rankOver2: "assets/rank_over_2.png", // 2nd
-  rankOver3: "assets/rank_over_3.png", // 3rd
+  heartMask: "assets/heart_mask.png", // 랭킹 하트 모양 (사진 자르는 틀)
+  label1: "assets/label_1st.png", // 1st 글자 (사진 위에 올라감)
+  label2: "assets/label_2nd.png", // 2nd
+  label3: "assets/label_3rd.png", // 3rd
+  photoFrame: "assets/photo_frame.png", // 민트 사진 칸 테두리
+  heartBadge: "assets/heart_badge.png", // friends 카드의 작은 점수 하트
+  sticker1: "assets/sticker_1.png", // 스티커들 (파일만 바꾸면 스티커도 바뀌어요)
+  sticker2: "assets/sticker_2.png",
+  sticker3: "assets/sticker_3.png",
+  sticker4: "assets/sticker_4.png",
+  sticker5: "assets/sticker_5.png",
+  sticker6: "assets/sticker_6.png",
 };
+const STICKER_COUNT = 6;
+// 스티커별 크기 배율 (1 = 기본, 작을수록 작아져요)
+const STICKER_SCALE = { 1: 0.65, 5: 0.65 };
 
 /* ---------- 2. 레이아웃 (1449x2576 기준) ---------- */
 const L = {
   main: {
-    collect: { x: 147, y: 654, w: 1155, h: 1167 },
-    my: { x: 63, y: 1691, w: 408, h: 412 },
-    howto: { x: 966, y: 1691, w: 409, h: 412 },
-    friends: { x: 515, y: 2026, w: 408, h: 411 },
+    collect: { x: 99, y: 605, w: 1254, h: 1268 },
+    my: { x: 53, y: 1681, w: 429, h: 435 },
+    howto: { x: 956, y: 1681, w: 430, h: 435 },
+    friends: { x: 504, y: 2016, w: 430, h: 435 },
   },
   camera: {
     view: { x: 70, y: 420, w: 1309, h: 1750, r: 70 }, // 카메라 영상 = 사진 영역
@@ -77,10 +89,16 @@ const L = {
     clipLeft: 725,
     border: [3, 4, 4, 3, 2],
     rank: [
-      { x: 59, y: 828 },
-      { x: 58, y: 1492 },
-      { x: 59, y: 2140 },
-    ],
+      { x: 42, y: 812 },
+      { x: 43, y: 1479 },
+      { x: 43, y: 2145 },
+    ], // 랭킹 하트 (흰 테두리 포함) 위치
+    labels: [
+      { x: 39, y: 723 },
+      { x: 398, y: 1440 },
+      { x: 79, y: 2108 },
+    ], // 1st, 2nd, 3rd 글자 위치
+    badge: { dx: 279, dy: 464 }, // 카드 왼쪽 위에서 점수 하트까지
   },
   // how to use 안내문: 멈추는 위치(가운데 cx, cy), 너비, 기울기(도)
   howto: {
@@ -94,6 +112,21 @@ const L = {
   },
 };
 
+/* ---------- 그래픽 크기 (대지 좌표) ----------
+   파일 해상도와 상관없이 이 크기로 그려요.
+   (원본 300ppi 파일을 넣어도, 줄인 파일을 넣어도 똑같이 나옴) */
+const SIZE = {
+  photoFrame: { w: 513, h: 746 }, // my 사진 칸 테두리
+  heartBadge: { w: 137, h: 139 }, // friends 카드 점수 하트
+  rankHeart: { w: 656, h: 664 }, // 랭킹 하트 (사진이 들어가는 틀)
+  heartSmall: { w: 79, h: 53 }, // 떠다니는 하트
+  labels: [
+    { w: 348, h: 210 }, // 1st
+    { w: 282, h: 131 }, // 2nd
+    { w: 207, h: 103 }, // 3rd
+  ],
+};
+
 /* ---------- 3. 설정 ---------- */
 const LINE = {
   draw: 12, // 화면에 그리는 하트 선 (분홍)
@@ -101,36 +134,34 @@ const LINE = {
   ui: 4,
 };
 const HOLD_MS = 900; // 손하트를 이만큼 유지하면 촬영
-const PHOTO_W = 600; // 저장 사진 크기 (카메라 칸 비율 3:4, Firestore 1MB 제한 안으로)
-const PHOTO_H = 802;
+const PHOTO_W = 600; // 저장 사진 너비 (높이는 폰 화면 비율대로, Firestore 1MB 제한 안으로)
+let PHOTO_H = 1067;
 const DEFAULT_SCORE = 50;
 const FLOATERS = 9; // 떠다니는 하트 개수
 
 // 카메라가 안 켜질 때 보여줄 짧은 안내 [큰 글씨, 작은 글씨]
 const CAM_MSG = {
-  NotAllowedError: [
-    "카메라 권한이 꺼져 있어요",
-    "브라우저 설정에서 허용한 뒤 화면을 눌러주세요",
-  ],
-  NotFoundError: ["카메라를 찾을 수 없어요", "화면을 눌러 다시 시도"],
-  NotReadableError: [
-    "다른 앱이 카메라를 쓰고 있어요",
-    "그 앱을 닫고 화면을 눌러주세요",
-  ],
-  inapp: [
-    "Safari나 Chrome에서 열어주세요",
-    "앱 안의 브라우저는 카메라가 막혀 있어요",
-  ],
-  http: ["https 주소로 열어주세요", "http 주소에서는 카메라가 막혀 있어요"],
-  unsupported: [
-    "카메라를 지원하지 않는 브라우저예요",
-    "Safari나 Chrome에서 열어주세요",
-  ],
-  error: ["카메라를 켤 수 없어요", "화면을 눌러 다시 시도"],
+  NotAllowedError: ["camera is off", "allow camera in settings, then tap ♡"],
+  NotFoundError: ["no camera found", "tap to try again ♡"],
+  NotReadableError: ["camera is busy", "close the other app, then tap ♡"],
+  inapp: ["open in Safari or Chrome", "in-app browsers block the camera"],
+  http: ["open with https://", "camera only works on https"],
+  unsupported: ["camera not supported", "open in Safari or Chrome"],
+  error: ["camera error", "tap to try again ♡"],
 };
+
+// 안내 글씨 서체 (그래픽처럼 좁은 헬베티카 볼드)
+const FONT =
+  '"HelveticaNeue-CondensedBold", "Helvetica Neue Condensed Bold", "Helvetica Neue", Helvetica, "Arial Narrow", Arial, sans-serif';
+const FONT_TEXT = '"Helvetica Neue", Helvetica, Arial, sans-serif'; // 코멘트 내용 (한글 포함)
 
 /* ---------- 상태 ---------- */
 let img = {}; // 불러온 그래픽
+// 베타(아카이브용): index.html에서 window.CC_BETA = true 로 켜요
+// · Firebase를 안 쓰고 이 폰에만 저장 (친구들 진짜 사진은 안 보여요)
+const BETA = window.CC_BETA === true;
+const KEY = BETA ? "ccbeta." : "cc.";
+
 let s = 1,
   ox = 0,
   oy = 0; // 화면 배율 / 여백
@@ -139,11 +170,11 @@ let scene = "main";
 // 나 (이 폰) — 처음 들어올 때 자동으로 아이디가 생겨요
 const ME = {
   uid:
-    localStorage.getItem("cc.uid") ||
+    localStorage.getItem(KEY + "uid") ||
     "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-  name: localStorage.getItem("cc.name") || "",
+  name: localStorage.getItem(KEY + "name") || "",
 };
-localStorage.setItem("cc.uid", ME.uid);
+localStorage.setItem(KEY + "uid", ME.uid);
 
 let thumbs = {}; // 사진 id → p5.Image
 let heartCache = {}; // 사진 id → 하트 모양으로 자른 사진
@@ -192,6 +223,14 @@ let uploading = false;
 let detailItem = null;
 let detailFrom = "my";
 let delArmed = false;
+let userNames = {}; // 사람 id → 지금 닉네임 (닉네임을 바꾸면 예전 사진·코멘트에도 새 이름이 보여요)
+let ratings = {}; // 사진 id → 친구들이 매긴 점수 목록
+let rateOpen = false; // 친구 사진에 점수 매기는 창이 열려 있는지
+let comments = null; // 지금 보고 있는 사진의 코멘트 (null이면 불러오는 중)
+let commentToken = 0;
+let stickers = {}; // 사진 id → 붙은 스티커 목록
+let stickerMode = false; // 스티커 고르는 중
+let stickerPick = 0; // 고른 스티커 번호 (1~6, 0이면 아직 안 고름)
 
 let howto = { state: "closed", t0: 0 }; // closed | opening | open | closing
 let floaters = [];
@@ -237,8 +276,13 @@ function setup() {
   const cnv = createCanvas(windowWidth, windowHeight);
   fit();
   DB.init();
+  // 친구 코드를 맞힌 사람만 들어올 수 있어요 → 그다음 닉네임
+  friendGate(syncMyName);
+  if (BETA) setTimeout(() => toast("beta♡ photos stay on this phone"), 1200);
   makeTintedHearts();
   makeFloaters();
+  // 점수 서체 미리 불러오기
+  if (document.fonts) document.fonts.load('100px "Pinyon Script"');
 
   const el = cnv.elt;
   el.addEventListener("pointerdown", onDown);
@@ -344,6 +388,9 @@ function goto(next) {
   holdMs = 0;
   heartPt = null;
   delArmed = false;
+  rateOpen = false;
+  stickerMode = false;
+  stickerPick = 0;
   scrollVel = 0;
   howto.state = "closed";
   fit();
@@ -408,8 +455,12 @@ function drawHowto() {
 /* =========================================================
    collect (카메라)
    ========================================================= */
+// 카메라는 화면 전체에 꽉 차게 (디자인 좌표로 본 화면 전체 영역)
+function camView() {
+  return { x: -ox / s, y: -oy / s, w: width / s, h: height / s, r: 0 };
+}
 function drawCamera() {
-  const v = L.camera.view;
+  const v = camView();
 
   clipRound(v, () => {
     if (camReady) {
@@ -418,18 +469,14 @@ function drawCamera() {
       noStroke();
       fill(255, 236, 248);
       rect(v.x, v.y, v.w, v.h);
-      fill(C.pink);
-      textAlign(CENTER, CENTER);
-      textFont("Oswald");
+      const cx = v.x + v.w / 2,
+        cy = v.y + v.h / 2;
       if (camError) {
         const msg = CAM_MSG[camError] || CAM_MSG.error;
-        textSize(64);
-        text(msg[0], v.x + v.w / 2, v.y + v.h / 2 + 150);
-        textSize(40);
-        text(msg[1], v.x + v.w / 2, v.y + v.h / 2 + 240);
+        cuteText(msg[0], cx, cy + 150, 96);
+        cuteText(msg[1], cx, cy + 260, 50, { fill: C.pink, stroke: null });
       } else {
-        textSize(60);
-        text("· · ·", v.x + v.w / 2, v.y + v.h / 2 + 170);
+        cuteText("loading camera ♡", cx, cy + 170, 80);
       }
     }
   });
@@ -650,7 +697,7 @@ function drawVideo(r) {
 
 // 영상 좌표 → 디자인 좌표
 function mapKp(p) {
-  const v = L.camera.view;
+  const v = camView();
   let x = ((p.x - crop.sx) / crop.sw) * v.w;
   const y = ((p.y - crop.sy) / crop.sh) * v.h + v.y;
   if (facing === "user") x = v.w - x;
@@ -777,12 +824,13 @@ function isHeartDrawing(pts) {
 /* ---------- 촬영 ---------- */
 function takePhoto(mark) {
   if (!camReady || !videoEl) {
-    toast("카메라 준비 중");
+    toast("camera loading ♡");
     return;
   }
-  const v = L.camera.view;
+  const v = camView();
   if (!updateCrop(v)) return;
 
+  PHOTO_H = Math.min(1400, Math.round((PHOTO_W * v.h) / v.w));
   const g = createGraphics(PHOTO_W, PHOTO_H);
   g.pixelDensity(1);
   const ctx = g.drawingContext;
@@ -832,7 +880,7 @@ function takePhoto(mark) {
    왼쪽 동그라미 = 다시 찍기, collect! = 저장
    ========================================================= */
 function drawReview() {
-  const v = L.camera.view;
+  const v = camView();
   clipRound(v, () => {
     if (photo) image(photo, v.x, v.y, v.w, v.h);
   });
@@ -908,7 +956,7 @@ function saveCurrent() {
     .catch((err) => {
       console.warn("upload error:", err);
       uploading = false;
-      toast("upload ✕");
+      toast("upload failed ✕");
     });
 }
 
@@ -920,7 +968,8 @@ function openMy() {
   scrollY = 0;
   goto("my");
   const token = ++loadToken;
-  DB.photosByUser(ME.uid)
+  Promise.all([loadRatings(), loadUsers(), loadStickers()])
+    .then(() => DB.photosByMe(myUids(), ME.name))
     .then((arr) => {
       if (token !== loadToken) return;
       myItems = arr;
@@ -930,7 +979,7 @@ function openMy() {
       console.warn(err);
       if (token === loadToken) {
         myItems = [];
-        toast("load ✕");
+        toast("load failed ✕");
       }
     });
 }
@@ -998,19 +1047,28 @@ function openFriends() {
   scrollY = 0;
   goto("friends");
   const token = ++loadToken;
-  Promise.all([DB.recentPhotos(60), DB.bestPhotos(3)])
-    .then(([recent, best]) => {
+  Promise.all([
+    DB.recentPhotos(200),
+    loadRatings(),
+    loadUsers(),
+    loadStickers(),
+  ])
+    .then(([recent]) => {
       if (token !== loadToken) return;
-      friendItems = recent.filter((p) => p.uid !== ME.uid);
-      rankItems = best;
+      friendItems = recent; // 내 사진도 같이 보여요
+      // 랭킹: 모두의 사진을 평균 점수 순으로
+      rankItems = recent
+        .slice()
+        .sort((a, b) => avgScore(b) - avgScore(a) || b.t - a.t)
+        .slice(0, 3);
       friendItems.forEach(loadThumb);
-      best.forEach(loadThumb);
+      rankItems.forEach(loadThumb);
     })
     .catch((err) => {
       console.warn(err);
       if (token === loadToken) {
         friendItems = [];
-        toast("load ✕");
+        toast("load failed ✕");
       }
     });
 }
@@ -1029,10 +1087,21 @@ function friendCard(i) {
   };
 }
 
+// 랭킹 판 이미지 위치 (대지 좌표)
+const RANK_LAYER = { x: 0, y: 380, w: 740, h: 2680, clipTop: 330 };
+
 function friendsMaxScroll() {
   const f = L.friends;
   const bottom = f.top + (friendCount() - 1) * f.gap + f.card.h + 160;
-  return Math.max(0, bottom - height / s);
+  return Math.max(0, bottom - height / s, rankMaxScroll());
+}
+
+// 랭킹은 판 끝(3rd 하트까지)이 화면에 다 보일 만큼만 살짝 스크롤
+function rankMaxScroll() {
+  return Math.max(0, RANK_LAYER.y + RANK_LAYER.h + 40 - height / s);
+}
+function rankOffset() {
+  return Math.min(scrollY, rankMaxScroll());
 }
 
 function drawFriends() {
@@ -1047,24 +1116,43 @@ function drawFriends() {
       const it = friendItems && friendItems[i];
       photoCard(r, f.card.r, f.border, it);
       if (it) {
-        scoreHeart(r.x + r.w - 87, r.y + r.h - 89, 128, it.score);
-        namePill(it.name, r.x + 18, r.y + 18, 78);
+        scoreHeart(r.x + f.badge.dx, r.y + f.badge.dy, avgScore(it));
+        namePill(nameOf(it), r.x + 18, r.y + 18, 78);
       }
     }
   });
 
-  // 랭킹 (고정)
+  // 랭킹 (살짝 스크롤)
   const ctx = drawingContext;
-  rankItems.forEach((it, i) => {
-    const pos = f.rank[i];
-    const hp = heartPhoto(it);
-    const mw = img.heartMask.width,
-      mh = img.heartMask.height;
-    if (hp) ctx.drawImage(hp, pos.x, pos.y, mw, mh);
-    const over = img["rankOver" + (i + 1)];
-    if (over) image(over, pos.x, pos.y);
-    scoreOutline(it.score, pos.x + mw / 2, pos.y + mh * 0.58, 96);
-    namePill(it.name, pos.x + mw / 2 - 90, pos.y + mh * 0.68, 76, true);
+  const ry = rankOffset();
+  clipRect({ x: 0, y: RANK_LAYER.clipTop, w: W, h: PAGE_H }, () => {
+    const rl = img.rankLayer;
+    if (rl)
+      image(rl, RANK_LAYER.x, RANK_LAYER.y - ry, RANK_LAYER.w, RANK_LAYER.h);
+    rankItems.forEach((it, i) => {
+      const pos = f.rank[i];
+      const hp = heartPhoto(it);
+      const mw = SIZE.rankHeart.w,
+        mh = SIZE.rankHeart.h;
+      if (hp) ctx.drawImage(hp, pos.x, pos.y - ry, mw, mh);
+      const lab = img["label" + (i + 1)];
+      if (lab)
+        image(
+          lab,
+          f.labels[i].x,
+          f.labels[i].y - ry,
+          SIZE.labels[i].w,
+          SIZE.labels[i].h,
+        );
+      scoreOutline(avgScore(it), pos.x + mw / 2, pos.y - ry + mh * 0.58, 96);
+      namePill(
+        nameOf(it),
+        pos.x + mw / 2 - 90,
+        pos.y - ry + mh * 0.68,
+        76,
+        true,
+      );
+    });
   });
 
   if (friendItems === null) loadingDots(1090, 1300);
@@ -1083,9 +1171,9 @@ function tapFriends(p) {
     const pos = f.rank[i];
     const box = {
       x: pos.x,
-      y: pos.y,
-      w: img.heartMask.width,
-      h: img.heartMask.height,
+      y: pos.y - rankOffset(),
+      w: SIZE.rankHeart.w,
+      h: SIZE.rankHeart.h,
     };
     if (inHeart(p, box)) return openDetail(rankItems[i], "friends");
   }
@@ -1105,6 +1193,155 @@ function openDetail(it, from) {
   const keep = scrollY;
   goto("detail");
   scrollY = keep;
+  loadComments(it);
+}
+
+/* =========================================================
+   친구 사진에 점수 매기기 → 평균 점수로 랭킹
+   평균 = (찍은 사람이 매긴 점수 + 친구들이 매긴 점수) ÷ 사람 수
+   한 사람은 사진 하나에 한 번만 매길 수 있고, 다시 매기면 바뀌어요
+   ========================================================= */
+const RATE = {
+  btn: { x: 545, y: 2075, w: 360, h: 92 }, // "rate ♡" 버튼
+  send: { x: 474, y: 2240, w: 500, h: 130 }, // 점수 창의 send 버튼
+  close: { x: 1300, y: 600, r: 70 }, // 점수 창 닫기 ✕
+};
+
+function loadRatings() {
+  return DB.allRatings()
+    .then((arr) => {
+      ratings = {};
+      for (const r of arr)
+        (ratings[r.photoId] = ratings[r.photoId] || []).push(r);
+    })
+    .catch((err) => console.warn(err));
+}
+
+// 찍은 사람의 점수는 처음 매긴 점수 하나만 (자기 사진에 또 매긴 건 빼요)
+function othersRatings(it) {
+  const seen = new Set();
+  return (ratings[it.id] || []).filter((r) => {
+    if (r.uid === it.uid || r.name === it.name) return false;
+    const key = r.name || r.uid; // 한 사람(닉네임)당 하나만
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function ratingCount(it) {
+  return 1 + othersRatings(it).length;
+}
+
+function avgScore(it) {
+  const list = othersRatings(it);
+  const sum = list.reduce((a, r) => a + r.score, it.score);
+  return Math.round(sum / (list.length + 1));
+}
+
+// 내 사진인지 (다른 폰·홈 화면 앱에서 같은 닉네임으로 들어와도 내 사진으로 봄)
+function isMine(it) {
+  if (it.uid === ME.uid) return true;
+  if (!ME.name) return false;
+  return it.name === ME.name || userNames[it.uid] === ME.name;
+}
+
+// 같은 닉네임을 쓰는 내 아이디들 (Safari·홈 화면 앱·다른 폰)
+function myUids() {
+  const ids = new Set([ME.uid]);
+  if (ME.name)
+    for (const uid in userNames) if (userNames[uid] === ME.name) ids.add(uid);
+  return [...ids];
+}
+
+function myRatingOf(it) {
+  const r = (ratings[it.id] || []).find(
+    (r) => r.uid === ME.uid || (!!ME.name && r.name === ME.name),
+  );
+  return r ? r.score : null;
+}
+
+function rateButton(it) {
+  const b = RATE.btn;
+  const done = myRatingOf(it);
+  stripePill(drawingContext, b.x, b.y, b.w, b.h);
+  cuteText(
+    done ? `rated ${done} ♡` : "rate ♡",
+    b.x + b.w / 2,
+    b.y + b.h / 2 + 3,
+    52,
+    {
+      fill: C.pink,
+      stroke: null,
+    },
+  );
+  if (!done) pressRect(b);
+}
+
+function openRate() {
+  if (!ME.name) {
+    askName(() => openRate());
+    return;
+  }
+  if (isMine(detailItem)) return; // 내 사진에는 못 매겨요
+  if (myRatingOf(detailItem) !== null) {
+    toast("you already rated this ♡"); // 한 사람당 한 번만
+    return;
+  }
+  rating = myRatingOf(detailItem) || DEFAULT_SCORE;
+  rateOpen = true;
+}
+
+function drawRateBox(it) {
+  // 화면을 분홍으로 살짝 덮고 큰 숫자 + 점수 바 + send
+  noStroke();
+  fill(253, 212, 242, 215);
+  rect(-ox / s, -oy / s, width / s, height / s);
+  cuteText(`how cute is ${nameOf(it) || "this"}'s?`, W / 2, 1180, 84);
+  scoreOutline(rating, W / 2, 1560, 300);
+  scoreSlider(L.slider, rating);
+  const b = RATE.send;
+  stripePill(drawingContext, b.x, b.y, b.w, b.h);
+  cuteText("send ♡", b.x + b.w / 2, b.y + b.h / 2 + 4, 76, {
+    fill: C.pink,
+    stroke: null,
+  });
+  pressRect(b);
+  // 닫기 ✕
+  const c = RATE.close;
+  noStroke();
+  fill(C.pink);
+  circle(c.x, c.y, c.r * 1.6);
+  stroke(C.white);
+  strokeWeight(12);
+  strokeCap(ROUND);
+  line(c.x - 26, c.y - 26, c.x + 26, c.y + 26);
+  line(c.x + 26, c.y - 26, c.x - 26, c.y + 26);
+}
+
+function sendRating() {
+  const it = detailItem;
+  if (!it || isMine(it) || myRatingOf(it) !== null) {
+    rateOpen = false;
+    return;
+  }
+  const doc = {
+    photoId: it.id,
+    uid: ME.uid,
+    name: ME.name,
+    score: rating,
+    t: Date.now(),
+  };
+  // 화면에 바로 반영
+  const list = (ratings[it.id] || []).filter((r) => r.uid !== ME.uid);
+  list.push(doc);
+  ratings[it.id] = list;
+  rateOpen = false;
+  toast(`rated ${rating} ♡`);
+  DB.setRating(doc).catch((err) => {
+    console.warn(err);
+    toast("rating failed ✕");
+  });
 }
 
 function backFromDetail() {
@@ -1121,13 +1358,16 @@ function drawDetail() {
     goto("main");
     return;
   }
-  const v = L.camera.view;
+  const v = camView();
   const th = thumbs[it.id];
   clipRound(v, () => {
     noStroke();
     fill(C.mint);
     rect(v.x, v.y, v.w, v.h);
-    if (th) imageCover(th, v.x, v.y, v.w, v.h, 0);
+    if (th) {
+      imageCover(th, v.x, v.y, v.w, v.h, 0);
+      drawStickers(it, th, v);
+    }
   });
   drawAsset("collectFrame", { x: 0, y: 0, w: W, h: H }, () => {});
 
@@ -1136,10 +1376,21 @@ function drawDetail() {
   noStroke();
   fill(C.white);
   rect(c.x + 20, c.y + 45, c.w - 40, c.h - 90, 40);
-  scoreOutline(it.score, c.x + c.w / 2, c.y + c.h / 2, 150);
-  namePill(it.name, v.x + 40, v.y + 40, 80);
+  scoreOutline(avgScore(it), c.x + c.w / 2, c.y + c.h / 2, 150);
+  const n = ratingCount(it);
+  if (n > 1)
+    cuteText(`avg of ${n} ♡`, c.x + c.w - 40, c.y + c.h / 2 + 4, 40, {
+      fill: C.pink,
+      stroke: null,
+      align: "right",
+    });
+  drawComments();
+  namePill(nameOf(it), W / 2 - 90, 440, 84, true);
+  stickerButton();
+  commentButton();
 
-  const mine = it.uid === ME.uid;
+  const mine = isMine(it);
+  if (!mine) rateButton(it);
   if (mine) {
     // 오른쪽 동그라미에 삭제 표시
     const r = L.bar.right;
@@ -1153,17 +1404,31 @@ function drawDetail() {
   iconBack(L.bar.left);
   pressCircle(L.bar.left);
   if (mine) pressCircle(L.bar.right);
+  if (rateOpen) drawRateBox(it);
+  if (stickerMode) drawStickerTray();
 }
 
 function detailButtons() {
-  const list = [{ c: L.bar.left, fn: () => backFromDetail() }];
-  if (detailItem && detailItem.uid === ME.uid) {
+  if (stickerMode) return stickerTrayButtons();
+  if (rateOpen)
+    return [
+      { r: RATE.send, fn: () => sendRating() },
+      { c: RATE.close, fn: () => (rateOpen = false) },
+    ];
+  const list = [
+    { c: L.bar.left, fn: () => backFromDetail() },
+    { r: COMMENT.btn, fn: () => writeComment() },
+    { r: STICKER.btn, fn: () => openStickers() },
+  ];
+  if (detailItem && !isMine(detailItem))
+    list.push({ r: RATE.btn, fn: () => openRate() });
+  if (detailItem && isMine(detailItem)) {
     list.push({
       c: L.bar.right,
       fn: () => {
         if (!delArmed) {
           delArmed = true;
-          toast("한 번 더 누르면 삭제");
+          toast("tap again to delete");
           return;
         }
         const it = detailItem;
@@ -1176,7 +1441,7 @@ function detailButtons() {
           .catch((err) => {
             console.warn(err);
             uploading = false;
-            toast("delete ✕");
+            toast("delete failed ✕");
           });
       },
     });
@@ -1195,20 +1460,31 @@ function loadThumb(it) {
   });
 }
 
-// 민트 칸 + 줄무늬 테두리 (사진이 있으면 사진으로 채움)
+// 민트 사진 칸 (일러스트 테두리 이미지) + 사진
+// 테두리 이미지는 my 칸(465x698) 기준이라 friends 칸은 비율대로 줄여서 그림
 function photoCard(r, radius, widths, it) {
-  const cols = ["#FFFFFF", "#E8A8E5", "#CFEBFF", "#8ED9C4", "#FFFFFF"];
-  let e = widths.reduce((a, b) => a + b, 0);
-  noStroke();
-  for (let k = 0; k < widths.length; k++) {
-    fill(cols[k]);
-    rect(r.x - e, r.y - e, r.w + 2 * e, r.h + 2 * e, radius + e);
-    e -= widths[k];
+  const k = r.w / L.my.slot.w;
+  const fr = img.photoFrame;
+  if (fr)
+    image(
+      fr,
+      r.x - 23 * k,
+      r.y - 24 * k,
+      SIZE.photoFrame.w * k,
+      SIZE.photoFrame.h * k,
+    );
+  else {
+    noStroke();
+    fill(C.mint);
+    rect(r.x, r.y, r.w, r.h, radius);
   }
-  fill(C.mint);
-  rect(r.x, r.y, r.w, r.h, radius);
   const th = it && thumbs[it.id];
-  if (th) imageCover(th, r.x, r.y, r.w, r.h, radius);
+  if (th) {
+    imageCover(th, r.x, r.y, r.w, r.h, radius);
+    clipRound({ x: r.x, y: r.y, w: r.w, h: r.h, r: radius }, () =>
+      drawStickers(it, th, r),
+    );
+  }
 }
 
 // 하트 모양으로 자른 사진 (랭킹용)
@@ -1242,12 +1518,12 @@ function heartPhoto(it) {
 }
 
 // 작은 하트 + 점수 (friends 카드 오른쪽 아래)
-function scoreHeart(x, y, size, score) {
-  const ctx = drawingContext;
-  if (tinted.white)
-    ctx.drawImage(tinted.white, x - 6, y - 6, size + 12, size + 12);
-  if (tinted.pink) ctx.drawImage(tinted.pink, x, y, size, size);
-  scoreOutline(score, x + size / 2, y + size * 0.45, size * 0.36);
+function scoreHeart(x, y, score) {
+  const b = img.heartBadge;
+  if (!b) return;
+  const bs = SIZE.heartBadge;
+  image(b, x, y, bs.w, bs.h);
+  scoreOutline(score, x + bs.w / 2, y + bs.h * 0.44, 46);
 }
 
 function makeTintedHearts() {
@@ -1293,8 +1569,8 @@ function drawFloaters() {
   if (!im) return;
   const t = millis() / 1000;
   for (const f of floaters) {
-    const w = im.width * s * f.size,
-      h = im.height * s * f.size;
+    const w = SIZE.heartSmall.w * s * f.size,
+      h = SIZE.heartSmall.h * s * f.size;
     f.y -= f.speed * (deltaTime / 16.7) * (height / 800);
     if (f.y < -h * 2) Object.assign(f, newFloater(height + h * 2));
     push();
@@ -1308,7 +1584,314 @@ function drawFloaters() {
 /* =========================================================
    이름 입력
    ========================================================= */
-function askName(done) {
+/* =========================================================
+   스티커 : 사진 크게 보기 화면에서 붙이기
+   sticker♡ → 아래에서 스티커 고르기 → 사진을 한 번 톡 → 그 자리에 붙어요
+   위치·크기는 사진 기준으로 저장해서 friends·my 카드에도 같은 자리에 보여요
+   ========================================================= */
+const STICKER = {
+  btn: { x: 90, y: 2075, w: 360, h: 92 }, // "sticker♡" 버튼
+  size: 0.3, // 사진 너비 대비 스티커 너비 (0.3 = 30%)
+  tray: { x: 50, y: 2170, w: 1349, h: 330 }, // 아래 스티커 고르는 칸
+  close: { x: 1340, y: 2080, r: 62 }, // 닫기 ✕
+  placeBottom: 2050, // 이 위쪽 사진을 누르면 붙어요
+};
+
+function loadStickers() {
+  return DB.allStickers()
+    .then((arr) => {
+      stickers = {};
+      for (const st of arr)
+        (stickers[st.photoId] = stickers[st.photoId] || []).push(st);
+      for (const id in stickers) stickers[id].sort((a, b) => a.t - b.t);
+    })
+    .catch((err) => console.warn(err));
+}
+
+// 사진(im)이 rect 안에 꽉 차게(잘라서) 그려질 때의 위치 계산
+function coverMap(im, r) {
+  const k = Math.max(r.w / im.width, r.h / im.height);
+  return {
+    k,
+    sx: (im.width - r.w / k) / 2,
+    sy: (im.height - r.h / k) / 2,
+  };
+}
+
+// 사진 위에 붙은 스티커 그리기 (u, v = 사진 안 위치 0~1, size = 사진 너비 대비)
+function drawStickers(it, im, r) {
+  const list = stickers[it.id];
+  if (!list || !list.length) return;
+  const m = coverMap(im, r);
+  for (const st of list) {
+    const sImg = img["sticker" + st.sticker];
+    if (!sImg) continue;
+    const x = r.x + (st.u * im.width - m.sx) * m.k;
+    const y = r.y + (st.v * im.height - m.sy) * m.k;
+    const w = st.size * (STICKER_SCALE[st.sticker] || 1) * im.width * m.k;
+    const h = (w * sImg.height) / sImg.width;
+    push();
+    translate(x, y);
+    rotate(st.rot || 0);
+    image(sImg, -w / 2, -h / 2, w, h);
+    pop();
+  }
+}
+
+function stickerButton() {
+  const b = STICKER.btn;
+  stripePill(drawingContext, b.x, b.y, b.w, b.h);
+  cuteText("sticker♡", b.x + b.w / 2, b.y + b.h / 2 + 3, 52, {
+    fill: C.pink,
+    stroke: null,
+  });
+  pressRect(b);
+}
+
+function openStickers() {
+  if (!detailItem || !thumbs[detailItem.id]) return;
+  stickerMode = true;
+  stickerPick = 0;
+}
+
+function traySlot(i) {
+  const t = STICKER.tray;
+  const pad = 30;
+  const w = (t.w - pad * 2) / STICKER_COUNT;
+  return { x: t.x + pad + i * w, y: t.y + 25, w, h: t.h - 50 };
+}
+
+function drawStickerTray() {
+  const t = STICKER.tray;
+  const ctx = drawingContext;
+  // 아래쪽 버튼들을 살짝 가리기
+  noStroke();
+  fill(253, 212, 242, 225);
+  rect(-ox / s, STICKER.placeBottom - 20, width / s, height / s);
+  // 안내 글씨
+  cuteText(
+    stickerPick ? "now tap the photo♡" : "pick a sticker♡",
+    W / 2,
+    t.y - 90,
+    70,
+  );
+  // 고르는 칸
+  stripePill(ctx, t.x, t.y, t.w, t.h, 0.96);
+  for (let i = 0; i < STICKER_COUNT; i++) {
+    const sImg = img["sticker" + (i + 1)];
+    const r = traySlot(i);
+    if (stickerPick === i + 1) {
+      noStroke();
+      fill(255, 0, 144, 45);
+      rect(r.x + 6, r.y, r.w - 12, r.h, 40);
+    }
+    if (!sImg) continue;
+    const k = Math.min((r.w - 40) / sImg.width, (r.h - 40) / sImg.height);
+    const w = sImg.width * k,
+      h = sImg.height * k;
+    const bounce =
+      stickerPick === i + 1 ? 1.08 + 0.04 * Math.sin(millis() / 150) : 1;
+    push();
+    translate(r.x + r.w / 2, r.y + r.h / 2);
+    scale(bounce);
+    image(sImg, -w / 2, -h / 2, w, h);
+    pop();
+  }
+  // 닫기 ✕
+  const c = STICKER.close;
+  noStroke();
+  fill(C.pink);
+  circle(c.x, c.y, c.r * 1.6);
+  stroke(C.white);
+  strokeWeight(11);
+  strokeCap(ROUND);
+  line(c.x - 22, c.y - 22, c.x + 22, c.y + 22);
+  line(c.x + 22, c.y - 22, c.x - 22, c.y + 22);
+}
+
+function stickerTrayButtons() {
+  const list = [{ c: STICKER.close, fn: () => (stickerMode = false) }];
+  for (let i = 0; i < STICKER_COUNT; i++)
+    list.push({ r: traySlot(i), fn: () => (stickerPick = i + 1) });
+  return list;
+}
+
+function placeSticker(p) {
+  const it = detailItem;
+  const th = it && thumbs[it.id];
+  if (!th) return;
+  if (!stickerPick) {
+    toast("pick a sticker first♡");
+    return;
+  }
+  if (p.y > STICKER.placeBottom) return;
+  const v = camView();
+  const m = coverMap(th, v);
+  const u = (m.sx + (p.x - v.x) / m.k) / th.width;
+  const vv = (m.sy + (p.y - v.y) / m.k) / th.height;
+  const doc = {
+    photoId: it.id,
+    uid: ME.uid,
+    name: ME.name,
+    sticker: stickerPick,
+    u: constrain(u, 0, 1),
+    v: constrain(vv, 0, 1),
+    size: STICKER.size * random(0.9, 1.1),
+    rot: random(-0.25, 0.25),
+    t: Date.now(),
+  };
+  // 화면에 바로 붙이고 저장
+  (stickers[it.id] = stickers[it.id] || []).push(doc);
+  stickerMode = false;
+  stickerPick = 0;
+  toast("stuck♡");
+  DB.addSticker(doc).catch((err) => {
+    console.warn(err);
+    toast("sticker failed ✕");
+  });
+}
+
+/* =========================================================
+   코멘트 : 사진 크게 보기 화면에서 달기
+   무슨 말을 남겨도 끝에 ♡가 붙어요 (말을 예쁘게!)
+   ========================================================= */
+const COMMENT = {
+  btn: { x: 1000, y: 2075, w: 360, h: 92 }, // "코멘트 ♡" 버튼
+  bottom: 2050, // 코멘트 말풍선이 쌓이는 맨 아래 y
+  x: 90,
+  maxW: 1270,
+  size: 44, // 글자 크기
+  show: 5, // 화면에 보이는 최근 코멘트 수
+  max: 30, // 한 코멘트 최대 글자 수
+};
+
+// 말 끝에 하트 붙이기
+function prettyComment(text) {
+  let t = String(text || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  t = t.replace(/[♡♥❤️💗💕💖\s]+$/u, ""); // 이미 붙은 하트는 정리하고
+  return t + "♡"; // 하트 하나로 마무리
+}
+
+function loadComments(it) {
+  comments = null;
+  const token = ++commentToken;
+  DB.commentsFor(it.id)
+    .then((arr) => {
+      if (token === commentToken) comments = arr;
+    })
+    .catch((err) => {
+      console.warn(err);
+      if (token === commentToken) comments = [];
+    });
+}
+
+function writeComment() {
+  if (!detailItem) return;
+  if (!ME.name) {
+    askName(() => writeComment());
+    return;
+  }
+  askText("say something cute♡", COMMENT.max, (text) => {
+    if (!text.trim()) return;
+    const it = detailItem;
+    const doc = {
+      photoId: it.id,
+      uid: ME.uid,
+      name: ME.name,
+      text: prettyComment(text),
+      t: Date.now(),
+    };
+    // 화면에 먼저 보여 주고 저장
+    comments = (comments || []).concat([doc]);
+    DB.addComment(doc).catch((err) => {
+      console.warn(err);
+      toast("comment failed ✕");
+    });
+  });
+}
+
+function commentButton() {
+  const b = COMMENT.btn;
+  const ctx = drawingContext;
+  stripePill(ctx, b.x, b.y, b.w, b.h);
+  cuteText("comment♡", b.x + b.w / 2, b.y + b.h / 2 + 3, 52, {
+    fill: C.pink,
+    stroke: null,
+  });
+  pressRect(b);
+}
+
+// 최근 코멘트를 말풍선으로 아래에서 위로 쌓기
+function drawComments() {
+  if (!comments) return;
+  const ctx = drawingContext;
+  const list = comments.slice(-COMMENT.show);
+  const fs = COMMENT.size;
+  const h = fs * 1.9;
+  let y = COMMENT.bottom - h;
+  ctx.save();
+  ctx.textBaseline = "middle";
+  for (let i = list.length - 1; i >= 0; i--) {
+    const c = list[i];
+    const name = (nameOf(c) || "?") + "  ";
+    ctx.font = `bold ${fs * 1.1}px ${FONT}`;
+    const nw = ctx.measureText(name).width;
+    ctx.font = `${fs}px ${FONT_TEXT}`;
+    let body = c.text || "";
+    while (
+      nw + ctx.measureText(body).width + fs * 1.4 > COMMENT.maxW &&
+      body.length > 2
+    )
+      body = body.slice(0, -3) + "… ♡";
+    const w = nw + ctx.measureText(body).width + fs * 1.4;
+    // 말풍선 (그래픽처럼 흰·민트·하늘·연보라 줄무늬 테두리)
+    stripePill(ctx, COMMENT.x, y, w, h, 0.94);
+    // 이름 + 내용
+    ctx.font = `bold ${fs * 1.1}px ${FONT}`;
+    ctx.fillStyle = C.pink;
+    ctx.fillText(name, COMMENT.x + fs * 0.7, y + h / 2);
+    ctx.font = `${fs}px ${FONT_TEXT}`;
+    ctx.fillStyle = C.ink;
+    ctx.fillText(body, COMMENT.x + fs * 0.7 + nw, y + h / 2);
+    y -= h + 26;
+  }
+  ctx.restore();
+  if (comments.length > COMMENT.show)
+    cuteText(`♡ ${comments.length} comments`, COMMENT.x + 10, y + h / 2, 58, {
+      align: "left",
+    });
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// 입력 창 (닉네임·코멘트) — 그래픽처럼 줄무늬 테두리 + 좁은 헬베티카
+const STRIPES =
+  "0 0 0 3px #fff, 0 0 0 7px #8ED9C4, 0 0 0 11px #CFEBFF, 0 0 0 15px #E8A8E5";
+const CSS_FONT =
+  '"HelveticaNeue-CondensedBold", "Helvetica Neue", Helvetica, "Arial Narrow", Arial, sans-serif';
+
+function askBox({
+  title,
+  placeholder,
+  value = "",
+  maxLen,
+  hint,
+  button,
+  done,
+  required,
+  cancelable = true,
+}) {
   const wrap = document.createElement("div");
   Object.assign(wrap.style, {
     position: "fixed",
@@ -1318,70 +1901,322 @@ function askName(done) {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "16px",
-    background: "rgba(253,212,242,0.94)",
+    gap: "26px",
+    background: "rgba(253,212,242,0.95)",
+    fontFamily: CSS_FONT,
+    fontStretch: "condensed",
   });
   const input = document.createElement("input");
   input.type = "text";
-  input.maxLength = 12;
-  input.placeholder = "nickname";
-  input.value = ME.name || "";
+  input.maxLength = maxLen;
+  input.placeholder = placeholder;
+  input.value = value;
   Object.assign(input.style, {
-    font: "bold 20px sans-serif",
+    font: `700 20px ${CSS_FONT}`,
+    fontStretch: "condensed",
     textAlign: "center",
-    width: "64vw",
+    width: "70vw",
     padding: "14px 20px",
-    border: "2px solid #FF0090",
+    border: "none",
     borderRadius: "999px",
     outline: "none",
-    color: "#2B1A22",
+    color: "#FF0090",
     background: "#fff",
+    boxShadow: STRIPES,
+  });
+  const hintEl = document.createElement("div");
+  hintEl.textContent = hint || "";
+  Object.assign(hintEl.style, {
+    font: `700 15px ${CSS_FONT}`,
+    fontStretch: "condensed",
+    color: "#FF0090",
+    letterSpacing: "0.02em",
+    textAlign: "center",
+    padding: "0 24px",
   });
   const ok = document.createElement("button");
-  ok.textContent = "OK ♡";
+  ok.textContent = button;
   Object.assign(ok.style, {
-    font: "bold 18px Oswald, sans-serif",
-    padding: "12px 36px",
+    font: `700 22px ${CSS_FONT}`,
+    fontStretch: "condensed",
+    padding: "12px 40px",
     border: "none",
     borderRadius: "999px",
     background: "#FF0090",
     color: "#fff",
+    boxShadow: STRIPES,
   });
   const cancel = document.createElement("button");
   cancel.textContent = "✕";
   Object.assign(cancel.style, {
     position: "absolute",
-    top: "20px",
-    right: "20px",
+    top: "24px",
+    right: "24px",
     width: "44px",
     height: "44px",
     border: "none",
     borderRadius: "50%",
-    background: "#fff",
-    color: "#FF0090",
-    font: "bold 18px sans-serif",
+    background: "#FF0090",
+    color: "#fff",
+    font: `700 18px ${CSS_FONT}`,
   });
   const submit = () => {
     const v = input.value.trim();
-    if (!v) {
+    if (required && !v) {
       input.focus();
       return;
     }
-    ME.name = v;
-    try {
-      localStorage.setItem("cc.name", v);
-    } catch (e) {}
     wrap.remove();
-    done && done();
+    done && done(v);
   };
   ok.onclick = submit;
   cancel.onclick = () => wrap.remove();
   input.onkeydown = (e) => {
     if (e.key === "Enter") submit();
   };
-  wrap.append(input, ok, cancel);
+  if (title) {
+    const t = document.createElement("div");
+    t.textContent = title;
+    Object.assign(t.style, {
+      font: `700 40px ${CSS_FONT}`,
+      fontStretch: "condensed",
+      color: "#fff",
+      WebkitTextStroke: "1.5px #FF0090",
+      letterSpacing: "0.01em",
+      marginBottom: "4px",
+    });
+    wrap.append(t);
+  }
+  wrap.append(input);
+  if (hint) wrap.append(hintEl);
+  wrap.append(ok);
+  if (cancelable) wrap.append(cancel);
   document.body.appendChild(wrap);
   setTimeout(() => input.focus(), 50);
+}
+
+// 코멘트 입력
+function askText(placeholder, maxLen, done) {
+  askBox({
+    title: "comment♡",
+    placeholder,
+    maxLen,
+    hint: "every comment ends with a ♡",
+    button: "send♡",
+    done,
+  });
+}
+
+// 닉네임 입력
+// 닉네임 입력 (코멘트 창과 헷갈리지 않게 제목·안내를 따로)
+function askName(done) {
+  askBox({
+    title: "nickname♡",
+    placeholder: "What's your name?",
+    value: ME.name || "",
+    maxLen: 12,
+    hint: done
+      ? "first, your nickname♡"
+      : "welcome! friends will see this name♡",
+    button: done ? "next♡" : "start♡",
+    required: true,
+    cancelable: !!done, // 처음 켤 때는 닉네임을 꼭 정해야 해요
+    done: (v) => {
+      // 이미 있는 닉네임이면 "그 사람 맞아요?" 물어보고 같은 계정으로 이어 줌
+      // (Safari / 홈 화면 앱 / 다른 폰에서 들어와도 같은 사람으로)
+      DB.findUserByName(v)
+        .catch(() => null)
+        .then((u) => {
+          if (u && u.uid !== ME.uid) {
+            askYesNo({
+              title: `are you ${v}?♡`,
+              hint: "this nickname is already here",
+              yes: "yes, it's me♡",
+              no: "no, pick another",
+              onYes: () => {
+                setMyId(u.uid, v);
+                done && done();
+              },
+              onNo: () => askName(done),
+            });
+          } else {
+            setMyId(ME.uid, v);
+            done && done();
+          }
+        });
+    },
+  });
+}
+
+// 내 아이디·닉네임 저장
+function setMyId(uid, name) {
+  ME.uid = uid;
+  ME.name = name;
+  userNames[uid] = name;
+  try {
+    localStorage.setItem(KEY + "uid", uid);
+    localStorage.setItem(KEY + "name", name);
+  } catch (e) {}
+  DB.saveUser(uid, name).catch((err) => console.warn(err));
+  // 보던 화면이 my / friends 면 내 사진 기준으로 다시 불러오기
+  if (scene === "my") openMy();
+  if (scene === "friends") openFriends();
+}
+
+// 예 / 아니오 창 (입력창과 같은 스타일)
+function askYesNo({ title, hint, yes, no, onYes, onNo }) {
+  const wrap = document.createElement("div");
+  Object.assign(wrap.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "11",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "26px",
+    background: "rgba(253,212,242,0.97)",
+    fontFamily: CSS_FONT,
+    fontStretch: "condensed",
+  });
+  const t = document.createElement("div");
+  t.textContent = title;
+  Object.assign(t.style, {
+    font: `700 40px ${CSS_FONT}`,
+    fontStretch: "condensed",
+    color: "#fff",
+    WebkitTextStroke: "1.5px #FF0090",
+    textAlign: "center",
+    padding: "0 20px",
+  });
+  const h = document.createElement("div");
+  h.textContent = hint;
+  Object.assign(h.style, {
+    font: `700 15px ${CSS_FONT}`,
+    fontStretch: "condensed",
+    color: "#FF0090",
+  });
+  const mk = (label, filled, fn) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    Object.assign(b.style, {
+      font: `700 22px ${CSS_FONT}`,
+      fontStretch: "condensed",
+      padding: "12px 34px",
+      border: "none",
+      borderRadius: "999px",
+      background: filled ? "#FF0090" : "#fff",
+      color: filled ? "#fff" : "#FF0090",
+      boxShadow: STRIPES,
+      minWidth: "60vw",
+    });
+    b.onclick = () => {
+      wrap.remove();
+      fn && fn();
+    };
+    return b;
+  };
+  wrap.append(t, h, mk(yes, true, onYes), mk(no, false, onNo));
+  document.body.appendChild(wrap);
+}
+
+// 앱을 켤 때 닉네임 맞추기
+// · Firebase에 저장된 내 닉네임이 있으면 그걸 씀 (콘솔에서 고치면 폰에도 반영)
+// · 닉네임이 아예 없으면 처음 화면에서 바로 물어봄
+//   (코멘트·점수 도중에 닉네임 창이 떠서 헷갈리는 일이 없게)
+function syncMyName() {
+  DB.getUser(ME.uid)
+    .then((u) => {
+      if (u && u.name) {
+        ME.name = u.name;
+        userNames[ME.uid] = u.name;
+        try {
+          localStorage.setItem(KEY + "name", u.name);
+        } catch (e) {}
+      } else if (ME.name) {
+        DB.saveUser(ME.uid, ME.name).catch(() => {});
+      }
+    })
+    .catch(() => {})
+    .then(() => {
+      if (!ME.name) setTimeout(() => askName(), 600);
+    });
+}
+
+/* =========================================================
+   친구 코드 (우리끼리만 보기)
+   · 처음 한 번만 코드를 물어봐요 (Safari / 홈 화면 앱은 각각 한 번씩)
+   · 진짜 코드는 Firebase 보안 규칙 안에만 있어서 코드를 몰라도
+     깃허브 파일을 봐서는 알 수 없어요
+   ========================================================= */
+function friendGate(next) {
+  if (!DB.fs || typeof firebase.auth !== "function") return next();
+  const auth = firebase.auth();
+  const off = auth.onAuthStateChanged((user) => {
+    off();
+    (user
+      ? Promise.resolve(user)
+      : auth.signInAnonymously().then((c) => c.user)
+    )
+      .then((u) => {
+        DB.authUid = u.uid;
+        return DB.fs.collection("members").doc(u.uid).get();
+      })
+      .then((d) => (d.exists ? next() : askCode(next)))
+      .catch((err) => {
+        console.warn("친구 코드 확인 실패:", err);
+        askCode(next);
+      });
+  });
+}
+
+function askCode(next, wrong) {
+  askBox({
+    title: "friend code♡",
+    placeholder: "secret code",
+    maxLen: 20,
+    hint: wrong ? "oops, wrong code♡ try again" : "only friends can come in♡",
+    button: "enter♡",
+    required: true,
+    cancelable: false,
+    done: (v) => {
+      const go = () =>
+        DB.fs
+          .collection("members")
+          .doc(DB.authUid)
+          .set({ code: v, t: Date.now() });
+      (DB.authUid
+        ? go()
+        : firebase
+            .auth()
+            .signInAnonymously()
+            .then((c) => {
+              DB.authUid = c.user.uid;
+              return go();
+            })
+      )
+        .then(() => {
+          toast("welcome♡");
+          next();
+        })
+        .catch(() => askCode(next, true));
+    },
+  });
+}
+
+// 사람 id로 지금 닉네임 찾기 (없으면 저장할 때 쓴 이름)
+function nameOf(doc) {
+  if (!doc) return "";
+  if (doc.uid === ME.uid && ME.name) return ME.name;
+  return userNames[doc.uid] || doc.name || "";
+}
+
+function loadUsers() {
+  return DB.allUsers()
+    .then((arr) => {
+      for (const u of arr) if (u.uid && u.name) userNames[u.uid] = u.name;
+    })
+    .catch((err) => console.warn(err));
 }
 
 /* =========================================================
@@ -1397,7 +2232,7 @@ const DB = {
       cfg.apiKey &&
       !/여기/.test(cfg.apiKey) &&
       typeof firebase !== "undefined";
-    if (ok) {
+    if (ok && !BETA) {
       try {
         firebase.initializeApp(cfg);
         this.fs = firebase.firestore();
@@ -1443,6 +2278,33 @@ const DB = {
     );
   },
 
+  // 내 사진: 내 아이디들 + 내 닉네임으로 올린 사진 모두 (겹치면 하나로)
+  photosByMe(uids, name) {
+    const merge = (lists) => {
+      const map = new Map();
+      for (const l of lists) for (const p of l) map.set(p.id, p);
+      return [...map.values()].sort((a, b) => b.t - a.t);
+    };
+    if (this.fs) {
+      const col = this.fs.collection("photos");
+      const qs = [];
+      for (let i = 0; i < uids.length; i += 10)
+        qs.push(col.where("uid", "in", uids.slice(i, i + 10)).get());
+      if (name) qs.push(col.where("name", "==", name).get());
+      return Promise.all(qs).then((snaps) =>
+        merge(
+          snaps.map((sn) => sn.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        ),
+      );
+    }
+    const all = this._local("photos");
+    return Promise.resolve(
+      merge([
+        all.filter((p) => uids.includes(p.uid) || (name && p.name === name)),
+      ]),
+    );
+  },
+
   // 모두의 최근 사진 (friends 화면용)
   recentPhotos(n) {
     if (this.fs) {
@@ -1484,19 +2346,131 @@ const DB = {
     );
   },
 
+  // 닉네임 목록 (사람 id → 이름)
+  allUsers() {
+    if (this.fs)
+      return this.fs
+        .collection("users")
+        .get()
+        .then((snap) => snap.docs.map((d) => d.data()));
+    return Promise.resolve(this._local("users"));
+  },
+
+  // 같은 닉네임을 가진 사람 찾기
+  findUserByName(name) {
+    if (this.fs)
+      return this.fs
+        .collection("users")
+        .where("name", "==", name)
+        .limit(1)
+        .get()
+        .then((snap) => (snap.empty ? null : snap.docs[0].data()));
+    return Promise.resolve(
+      this._local("users").find((u) => u.name === name) || null,
+    );
+  },
+
+  getUser(uid) {
+    if (this.fs)
+      return this.fs
+        .collection("users")
+        .doc(uid)
+        .get()
+        .then((d) => (d.exists ? d.data() : null));
+    return Promise.resolve(
+      this._local("users").find((u) => u.uid === uid) || null,
+    );
+  },
+
+  saveUser(uid, name) {
+    const doc = { uid, name, t: Date.now() };
+    if (this.fs) return this.fs.collection("users").doc(uid).set(doc);
+    const arr = this._local("users").filter((u) => u.uid !== uid);
+    arr.push(doc);
+    return this._save("users", arr);
+  },
+
+  // 친구들이 매긴 점수 (사진 id + 사람 id 로 한 개씩)
+  allRatings() {
+    if (this.fs)
+      return this.fs
+        .collection("ratings")
+        .get()
+        .then((snap) => snap.docs.map((d) => d.data()));
+    return Promise.resolve(this._local("ratings"));
+  },
+
+  setRating(doc) {
+    const id = doc.photoId + "_" + doc.uid;
+    if (this.fs) return this.fs.collection("ratings").doc(id).set(doc);
+    const arr = this._local("ratings").filter(
+      (r) => !(r.photoId === doc.photoId && r.uid === doc.uid),
+    );
+    arr.push(doc);
+    return this._save("ratings", arr);
+  },
+
+  // 스티커 (photos와 따로 stickers 모음에 저장)
+  allStickers() {
+    if (this.fs)
+      return this.fs
+        .collection("stickers")
+        .get()
+        .then((snap) => snap.docs.map((d) => d.data()));
+    return Promise.resolve(this._local("stickers"));
+  },
+
+  addSticker(doc) {
+    if (this.fs) return this.fs.collection("stickers").add(doc);
+    const arr = this._local("stickers");
+    arr.push(doc);
+    return this._save("stickers", arr);
+  },
+
+  // 코멘트 (photos와 따로 comments 모음에 저장)
+  commentsFor(photoId) {
+    if (this.fs) {
+      return this.fs
+        .collection("comments")
+        .where("photoId", "==", photoId)
+        .get()
+        .then((snap) =>
+          snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => a.t - b.t),
+        );
+    }
+    return Promise.resolve(
+      this._local("comments")
+        .filter((c) => c.photoId === photoId)
+        .sort((a, b) => a.t - b.t),
+    );
+  },
+
+  addComment(doc) {
+    if (this.fs) return this.fs.collection("comments").add(doc);
+    const arr = this._local("comments");
+    arr.push({ id: "c" + Date.now(), ...doc });
+    return this._save("comments", arr);
+  },
+
   _local(key) {
     try {
-      return JSON.parse(localStorage.getItem("cc." + key)) || [];
+      return JSON.parse(localStorage.getItem(KEY + key)) || [];
     } catch (e) {
       return [];
     }
   },
   _save(key, arr) {
-    try {
-      localStorage.setItem("cc." + key, JSON.stringify(arr));
-      return Promise.resolve();
-    } catch (e) {
-      return Promise.reject(e);
+    // 폰 저장 공간이 꽉 차면 제일 오래된 사진부터 지우고 다시 저장
+    for (;;) {
+      try {
+        localStorage.setItem(KEY + key, JSON.stringify(arr));
+        return Promise.resolve();
+      } catch (e) {
+        if (key !== "photos" || arr.length <= 1) return Promise.reject(e);
+        arr.sort((a, b) => a.t - b.t).shift();
+      }
     }
   },
 };
@@ -1548,11 +2522,14 @@ function onDown(e) {
   const onBtn = currentButtons().some((b) => hitButton(p, b));
 
   // 카메라 화면에 하트 그리기 시작
-  if (scene === "camera" && camReady && !onBtn && inRect(p, L.camera.view)) {
+  if (scene === "camera" && camReady && !onBtn && inRect(p, camView())) {
     curStroke = [p];
   }
   // 점수 바 드래그
-  if (scene === "review" && inRect(p, L.slider)) {
+  if (
+    (scene === "review" || (scene === "detail" && rateOpen)) &&
+    inRect(p, L.slider)
+  ) {
     sliding = true;
     rating = sliderValue(L.slider, p.x);
   }
@@ -1617,6 +2594,7 @@ function onUp(e) {
       return;
     }
   }
+  if (scene === "detail" && stickerMode) placeSticker(p);
   if (scene === "my") tapMy(p);
   if (scene === "friends") tapFriends(p);
   if (
@@ -1769,19 +2747,21 @@ function sliderValue(r, x) {
   );
 }
 
-// 흰 글씨 + 분홍 테두리 숫자
+// 흰 글씨 + 얇은 분홍 테두리 숫자 (Pinyon Script 서체)
+// 테두리를 먼저 그리고 흰 글씨를 덮어서, 테두리가 바깥쪽으로만 얇게 보여요
 function scoreOutline(score, x, y, size) {
-  push();
-  textFont("Oswald");
-  textStyle(BOLD);
-  textAlign(CENTER, CENTER);
-  textSize(size);
-  stroke(C.pink);
-  strokeWeight(size * 0.14);
-  strokeJoin(ROUND);
-  fill(C.white);
-  text(score, x, y);
-  pop();
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.font = `${size * 1.15}px "Pinyon Script", "Oswald", serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(4, size * 0.045); // 테두리 두께
+  ctx.strokeStyle = C.pink;
+  ctx.strokeText(String(score), x, y);
+  ctx.fillStyle = C.white;
+  ctx.fillText(String(score), x, y);
+  ctx.restore();
 }
 
 function scoreNumber(r, score) {
@@ -1895,19 +2875,22 @@ function drawIndicator(r, t) {
 
 // 누가 찍었는지 이름표
 function namePill(name, x, y, h, centered) {
-  push();
-  textFont("sans-serif");
-  textStyle(BOLD);
-  textSize(h * 0.48);
-  const tw = textWidth(name || "?") + h * 0.8;
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.font = `bold ${h * 0.6}px ${FONT}`;
+  const tw = ctx.measureText(name || "?").width + h * 0.9;
   if (centered) x = x + 90 - tw / 2;
-  noStroke();
-  fill(255, 235);
-  rect(x, y, tw, h, h / 2);
-  fill(C.pink);
-  textAlign(CENTER, CENTER);
-  text(name || "?", x + tw / 2, y + h * 0.5);
-  pop();
+  ctx.fillStyle = "rgba(255,255,255,0.95)";
+  ctx.strokeStyle = C.pink;
+  ctx.lineWidth = 3;
+  roundRectPath(ctx, x, y, tw, h, h / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = C.pink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(name || "?", x + tw / 2, y + h * 0.53);
+  ctx.restore();
 }
 
 function loadingDots(cx, cy) {
@@ -1934,16 +2917,59 @@ function toast(msg) {
 function drawToast() {
   if (toastT <= 0) return;
   toastT--;
-  const a = Math.min(1, toastT / 20) * 255;
+  const a = Math.min(1, toastT / 20);
   const y =
     scene === "camera" || scene === "review" || scene === "detail" ? 1830 : 330;
-  textFont("Oswald");
-  textSize(64);
-  const tw = textWidth(toastMsg) + 120;
-  noStroke();
-  fill(255, 0, 144, a);
-  rect(W / 2 - tw / 2, y, tw, 120, 60);
-  fill(255, a);
-  textAlign(CENTER, CENTER);
-  text(toastMsg, W / 2, y + 56);
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `bold 66px ${FONT}`;
+  const tw = ctx.measureText(toastMsg).width + 120;
+  stripePill(ctx, W / 2 - tw / 2, y, tw, 120);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = a;
+  cuteText(toastMsg, W / 2, y + 63, 66, { fill: C.pink, stroke: null });
+  ctx.restore();
+}
+
+// 그래픽 느낌 글씨: 좁은 헬베티카 볼드, 흰 글씨 + 얇은 분홍 테두리
+function cuteText(str, x, y, size, opt = {}) {
+  const ctx = drawingContext;
+  const fillCol = opt.fill || C.white;
+  const strokeCol = opt.stroke === undefined ? C.pink : opt.stroke;
+  ctx.save();
+  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.textAlign = opt.align || "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  if (strokeCol) {
+    ctx.lineWidth = Math.max(4, size * 0.08);
+    ctx.strokeStyle = strokeCol;
+    ctx.strokeText(str, x, y);
+  }
+  ctx.fillStyle = fillCol;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+// 그래픽 느낌 알약 모양: 흰 바탕 + 민트·하늘·연보라 줄무늬 테두리
+function stripePill(ctx, x, y, w, h, alpha = 1) {
+  const rings = [
+    ["#E8A8E5", 13],
+    ["#CFEBFF", 9],
+    ["#8ED9C4", 5],
+    ["#FFFFFF", 2],
+  ];
+  ctx.save();
+  for (const [col, e] of rings) {
+    ctx.fillStyle = col;
+    roundRectPath(ctx, x - e, y - e, w + 2 * e, h + 2 * e, h / 2 + e);
+    ctx.fill();
+  }
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = "#FFFFFF";
+  roundRectPath(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.restore();
 }
