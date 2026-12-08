@@ -104,6 +104,24 @@
       nav a.bold {
         font-weight: 700;
       }
+      /* Cute♡Collect 아래 하위 메뉴 */
+      nav .group {
+        font-weight: 700;
+      }
+      nav a.sub {
+        padding-left: 14px;
+        position: relative;
+      }
+      nav a.sub::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.25em;
+        width: 7px;
+        height: 0.55em;
+        border-left: 1px solid currentColor;
+        border-bottom: 1px solid currentColor;
+      }
 
       /* ---------- 과제 화면 ---------- */
       #stage {
@@ -164,8 +182,12 @@
         nav::-webkit-scrollbar {
           display: none;
         }
-        nav a {
+        nav a,
+        nav .group {
           flex: none;
+        }
+        nav a.sub {
+          padding-left: 12px;
         }
         .dots {
           margin: 0;
@@ -187,15 +209,16 @@
     </header>
 
     <div id="menu">
-      <p class="intro">jooyeon @14nokoi</p>
+      <p class="intro">jooyeon @koiositta</p>
       <nav id="nav">
         <a data-folder="Homework1">homework 1</a>
         <a data-folder="Homework2">homework 2</a>
         <a data-folder="Homework3">homework 3</a>
         <span class="dots">··············</span>
         <a class="bold" data-folder="deeper n deeper">deeper n deeper</a>
-        <a class="bold" data-folder="cute collect">Cute♡Collect</a>
-        <a class="bold" data-folder="final archive">final archive</a>
+        <span class="group">Cute♡Collect</span>
+        <a class="sub" data-folder="cute collect">beta version</a>
+        <a class="sub" data-folder="final archive">document</a>
       </nav>
     </div>
 
