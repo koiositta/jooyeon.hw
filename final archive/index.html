@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cute♡Collect — archive</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css?v=9" />
+  </head>
+  <body>
+    <div id="stage">
+      <img id="logo" class="abs" src="assets/logo_main.png?v=3" alt="Cute♡Collect" data-go="main" />
+
+      <!-- 왼쪽 메뉴 -->
+      <div id="side" class="abs">
+        <img src="assets/side.png?v=3" alt="Cute♡Collect · concept · story · play video" />
+        <span class="hit title" data-go="main" title="home"></span>
+        <span class="hit link c1" data-go="concept" style="top: 32px"></span>
+        <span class="hit link c2" data-go="story" style="top: 53px"></span>
+        <span class="hit link c3" data-go="video" style="top: 73px"></span>
+      </div>
+
+      <img id="credit" class="abs" src="assets/credit.png?v=3" alt="designed by kangjooyeon" />
+
+      <!-- 1. 메인 -->
+      <section class="page" id="p-main">
+        <img id="collect" class="abs" src="assets/collect_main.png?v=3" alt="collect!" />
+        <div id="collect-hint" class="abs">click to try the beta♡</div>
+        <img class="abs st" src="assets/st_plush.png?v=3" alt="" style="left: 353px; top: 260px; width: 220.5px" />
+        <img class="abs st" src="assets/st_man.png?v=3" alt="" style="left: 624px; top: 129.5px; width: 85.5px" />
+        <img class="abs st" src="assets/st_rilakkuma.png?v=3" alt="" style="left: 968.5px; top: 105px; width: 167.5px" />
+        <img class="abs st" src="assets/st_pretzel.png?v=3" alt="" style="left: 815px; top: 566.5px; width: 119px" />
+        <img class="abs st" src="assets/st_edelweiss.png?v=3" alt="" style="left: 469px; top: 641px; width: 247px" />
+      </section>
+
+      <!-- 2. concept : 카드 2장 -->
+      <section class="page deck" id="p-concept">
+        <div class="deck-card">
+          <img class="card-img" src="assets/concept_card.png?v=3" alt="concept" />
+        </div>
+        <div class="deck-card">
+          <img class="card-img" src="assets/concept_2.png?v=8" alt="concept — in app view" />
+          <!-- 카드 안 흰 상자: 앱 화면 사진이 알아서 바뀜 -->
+          <div class="slides">
+            <img src="assets/app_1.jpg?v=8" alt="main" class="on" />
+            <img src="assets/app_2.jpg?v=8" alt="collect" />
+            <img src="assets/app_3.jpg?v=8" alt="my" />
+            <img src="assets/app_4.jpg?v=8" alt="how to use" />
+            <img src="assets/app_5.jpg?v=8" alt="detail" />
+            <img src="assets/app_6.jpg?v=8" alt="friends" />
+          </div>
+        </div>
+        <img class="abs arrow prev" src="assets/arrow.png?v=7" alt="이전" />
+        <img class="abs arrow next" src="assets/arrow.png?v=7" alt="다음" />
+      </section>
+
+      <!-- 3. story : 카드 5장 -->
+      <section class="page deck" id="p-story">
+        <div class="deck-card"><img class="card-img" src="assets/story_1.png?v=7" alt="story 1" /></div>
+        <div class="deck-card"><img class="card-img" src="assets/story_2.png?v=7" alt="story 2 — collect" /></div>
+        <div class="deck-card"><img class="card-img" src="assets/story_3.png?v=7" alt="story 3 — share &amp; score" /></div>
+        <div class="deck-card"><img class="card-img" src="assets/story_4.png?v=7" alt="story 4 — develop" /></div>
+        <div class="deck-card"><img class="card-img" src="assets/story_5.png?v=7" alt="story 5" /></div>
+        <img class="abs arrow prev" src="assets/arrow.png?v=7" alt="이전" />
+        <img class="abs arrow next" src="assets/arrow.png?v=7" alt="다음" />
+      </section>
+
+      <section class="page" id="p-video">
+        <img id="video-card" class="abs" src="assets/video_card.png?v=5" alt="play video" />
+        <!-- 카드 안 흰 상자 자리에 영상 -->
+        <div id="vbox" class="abs">
+          <video id="vid" src="assets/cute_collect.mp4#t=0.1" preload="metadata" playsinline></video>
+          <div class="play" id="play"></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="hearts"></div>
+
+    <script src="script.js?v=9"></script>
+  </body>
+</html>
